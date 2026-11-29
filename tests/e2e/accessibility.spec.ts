@@ -560,7 +560,7 @@ for (const mode of ["light", "dark"] as const) {
     const shareDialog = page.getByRole("dialog", { name: "Share Playground" });
     await expect(
       shareDialog.getByRole("textbox", { name: "Share link" }),
-    ).toHaveValue(/#play=v2\./);
+    ).toHaveValue(/#play=v1\./);
     await audit(page);
     await page.keyboard.press("Escape");
     await expect(shareDialog).toBeHidden();

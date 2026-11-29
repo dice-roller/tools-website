@@ -7,6 +7,7 @@ import {
   presenters,
 } from "@dice-roller/rpg-dice-roller";
 import { SvgPresenter } from "@dice-roller/svg-presenter";
+import { encode } from "@dice-roller/playground-share";
 
 // Nuxt UI's select menu restores focus as its closing animation completes.
 // Wait for the portalled listbox to unmount before editing another field.
@@ -303,7 +304,7 @@ test("playground shares and restores settings, history and the selected preview"
   await share.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Share Playground" });
   const link = dialog.getByRole("textbox", { name: "Share link" });
-  await expect(link).toHaveValue(/#play=v2\./);
+  await expect(link).toHaveValue(/#play=v1\./);
   const url = await link.inputValue();
   await dialog.getByRole("button", { name: "Copy link", exact: true }).click();
   expect(
@@ -321,6 +322,32 @@ test("playground shares and restores settings, history and the selected preview"
   await expect(
     page.getByRole("tabpanel", { name: "Text" }).getByRole("status"),
   ).toHaveText(/^1\+1:.*= 2$/);
+});
+
+test("playground opens an external notation and data link", async ({
+  page,
+}) => {
+  const expression = "d1+$character.attackBonus";
+  const data = { character: { attackBonus: 3, isPoisoned: false } };
+  const encoded = await encode({ notation: expression, data });
+  await page.goto("/playground#play=" + encoded);
+
+  const notation = page.getByLabel("Notation", { exact: true });
+  const history = page.getByRole("region", { name: "Roll history" });
+  await expect(notation).toHaveValue(expression);
+  await expect(
+    page.getByRole("tabpanel", { name: "Visual" }).getByText("No rolls yet"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Variables", exact: true }).click();
+  await expect(
+    page.getByLabel("Variables (JSON data)", { exact: true }),
+  ).toHaveValue(JSON.stringify(data));
+  await page.getByRole("tab", { name: "Text", exact: true }).click();
+  await page.getByRole("button", { name: "Roll dice", exact: true }).click();
+  await expect(history.getByRole("status")).toHaveText("1 roll");
+  await expect(
+    page.getByRole("tabpanel", { name: "Text" }).getByRole("status"),
+  ).toHaveText(/= 4$/);
 });
 
 test("an invalid share link leaves the playground usable", async ({ page }) => {
