@@ -1,4 +1,10 @@
 import { convert } from "@dice-roller/convertor";
+import {
+  decodeSnapshot,
+  encodeSnapshot,
+  maxShareUrlLength,
+  type PackedSnapshot as WireSnapshot,
+} from "@dice-roller/playground-share";
 import type { Appearance } from "@dice-roller/svg-presenter";
 import {
   Roll,
@@ -8,9 +14,8 @@ import {
   type RollInputData,
 } from "@dice-roller/rpg-dice-roller";
 
-const sharePrefix = "#play=v2.";
-export const maxShareUrlLength = 2000;
-const maxSnapshotBytes = 1024 * 1024;
+const sharePrefix = "#play=";
+export { maxShareUrlLength };
 
 // Keep the defaults for each link version fixed as the Playground evolves.
 const rollDefaults = {
@@ -222,7 +227,7 @@ function pack(snapshot: PlaygroundSnapshot): PackedSnapshot {
   };
 }
 
-function unpack(value: unknown, version: string): PlaygroundSnapshot {
+function unpack(value: unknown): PlaygroundSnapshot {
   if (!isObject(value)) throw new Error("Invalid Playground snapshot.");
   const savedContexts: unknown = Object.hasOwn(value, "c") ? value.c : [];
   const rolls: unknown = Object.hasOwn(value, "r") ? value.r : [];
@@ -258,9 +263,7 @@ function unpack(value: unknown, version: string): PlaygroundSnapshot {
   checkPreview(value.p, history.length);
   return {
     settings: restoreSettings(
-      version === "v1"
-        ? { ...settingsDefaults, notation: "4d6kh3 + 2" }
-        : settingsDefaults,
+      settingsDefaults,
       Object.hasOwn(value, "s") ? value.s : {},
     ),
     history,
@@ -273,24 +276,13 @@ export async function encodePlaygroundUrl(
   pageUrl: string | URL,
   snapshot: PlaygroundSnapshot,
 ): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify(pack(snapshot)));
-  if (bytes.byteLength > maxSnapshotBytes) {
-    throw new Error("The Playground snapshot is too large to share as a link.");
-  }
-
-  const stream = new Blob([bytes])
-    .stream()
-    .pipeThrough(new CompressionStream("deflate"));
-  const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
-  if (compressed.length > maxShareUrlLength) {
-    throw new Error("The Playground snapshot is too large to share as a link.");
-  }
-  const payload = btoa(String.fromCharCode(...compressed))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(/=+$/, "");
   const url = new URL(pageUrl);
-  url.hash = sharePrefix + payload;
+  // The packed roll exports are JSON-serialisable; their domain types do not
+  // declare a JSON index signature.
+  const encoded = await encodeSnapshot(
+    pack(snapshot) as unknown as WireSnapshot,
+  );
+  url.hash = sharePrefix + encoded;
   if (url.href.length > maxShareUrlLength) {
     throw new Error("The Playground snapshot is too large to share as a link.");
   }
@@ -301,37 +293,13 @@ export async function decodePlaygroundUrl(
   pageUrl: string | URL,
 ): Promise<PlaygroundSnapshot> {
   const url = new URL(pageUrl);
-  const [, version, payload] = /^#play=(v[12])\.([\w-]+)$/.exec(url.hash) ?? [];
-  if (!version || !payload) {
+  if (!url.hash.startsWith(sharePrefix)) {
     throw new Error("Invalid or unsupported Playground share link.");
   }
   if (url.href.length > maxShareUrlLength) {
     throw new Error("The Playground share link is too large.");
   }
 
-  const compressed = Uint8Array.from(
-    atob(payload.replaceAll("-", "+").replaceAll("_", "/")),
-    (character) => character.charCodeAt(0),
-  );
-  const reader = new Blob([compressed])
-    .stream()
-    .pipeThrough(new DecompressionStream("deflate"))
-    .getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let json = "";
-  let size = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > maxSnapshotBytes)
-        throw new Error("The shared snapshot is too large.");
-      json += decoder.decode(value, { stream: true });
-    }
-    json += decoder.decode();
-  } finally {
-    await reader.cancel();
-  }
-  return unpack(JSON.parse(json) as unknown, version);
+  const { snapshot } = await decodeSnapshot(url.hash.slice(sharePrefix.length));
+  return unpack(snapshot);
 }

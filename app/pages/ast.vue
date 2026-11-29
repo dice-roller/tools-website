@@ -76,7 +76,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   background-size: cover;
   background-position: center right;
   background-repeat: no-repeat;
-  opacity: 0.60;
+  opacity: 0.6;
   pointer-events: none;
   mask-image:
     linear-gradient(to right, transparent, black 70%),
@@ -85,6 +85,6 @@ const breadcrumbs: BreadcrumbItem[] = [
 }
 
 :global(html:not(.dark) .ast-artwork) {
-  opacity: 0.23
+  opacity: 0.23;
 }
 </style>
