@@ -153,9 +153,7 @@ for (const mode of ["light", "dark"] as const) {
       const info = page.getByRole("button", { name: "About Output format" });
       await info.focus();
       const tooltip = page.getByRole("tooltip");
-      await expect(tooltip).toContainText(
-        "Full preserves historical statistics",
-      );
+      await expect(tooltip).toContainText("Full preserves stored statistics");
       await audit(page);
       await page.keyboard.press("Escape");
       await expect(tooltip).toBeHidden();
@@ -568,7 +566,9 @@ for (const mode of ["light", "dark"] as const) {
     await page
       .getByRole("button", { name: "About Average", exact: true })
       .press("Enter");
-    await expect(page.getByRole("tooltip")).toContainText("statistical mean");
+    await expect(page.getByRole("tooltip")).toContainText(
+      "The average result across all possible rolls",
+    );
     await audit(page);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("tooltip")).toBeHidden();

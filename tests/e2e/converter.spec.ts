@@ -48,6 +48,42 @@ test("converts a legacy export and downloads the result", async ({ page }) => {
   ).toEqual({ notation: "2d6", rolls: [[2, 5]] });
 });
 
+test("converts and preserves unavailable v6 statistics", async ({ page }) => {
+  await page.goto("/converter");
+  const input = page.getByRole("textbox", { name: "Data to convert" });
+  const output = page.getByRole("textbox", { name: "Converted data" });
+  const submit = page.getByRole("button", { name: "Convert data" });
+  const concise = { notation: "10/d6", rolls: [[2]] };
+
+  await input.fill(JSON.stringify(concise));
+  await expect(page.getByText("Detected: Schema 1 (v6)")).toBeVisible();
+  await submit.click();
+  await expect(output).toBeVisible();
+  const full = JSON.parse(await output.inputValue());
+  expect(full).toMatchObject({
+    total: 5,
+    minTotal: 1.67,
+    maxTotal: 10,
+    averageTotal: null,
+  });
+
+  await input.fill(JSON.stringify(full));
+  await selectOption(page, "Encoding", "Base64");
+  await submit.click();
+  await expect(output).toBeVisible();
+  expect(
+    JSON.parse(
+      Buffer.from(await output.inputValue(), "base64").toString("utf8"),
+    ),
+  ).toEqual(full);
+
+  await selectOption(page, "Output format", "Concise");
+  await selectOption(page, "Encoding", "JSON");
+  await submit.click();
+  await expect(output).toBeVisible();
+  expect(JSON.parse(await output.inputValue())).toEqual(concise);
+});
+
 test("validates input and recovers from conversion errors", async ({
   page,
 }) => {

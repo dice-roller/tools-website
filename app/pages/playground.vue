@@ -891,32 +891,27 @@ const statisticFields = [
     label: "Minimum",
     key: "minTotal",
     tooltip:
-      "Evaluates the notation with each die at its lowest face value. The actual total can be lower, for example when subtracting a die roll.",
+      "The lowest possible result, accounting for supported maths and modifiers. Unavailable when the calculation is not supported.",
   },
   {
     label: "Maximum",
     key: "maxTotal",
     tooltip:
-      "Evaluates the notation with each die at its highest face value. The actual total can be higher, for example when subtracting a die roll.",
+      "The highest possible result, accounting for supported maths and modifiers. Unavailable when the calculation is not supported.",
   },
   {
     label: "Average",
     key: "averageTotal",
     tooltip:
-      "Uses average die values where possible, or the midpoint of the calculated Minimum and Maximum. With modifiers, non-linear maths or random dice parameters, it can differ from the statistical mean.",
+      "The average result across all possible rolls, accounting for their probabilities. Unavailable when the calculation is not supported.",
   },
 ] as const;
 
 const statistics = computed(() =>
-  statisticFields.map((field) => {
-    let value: number | undefined;
-    try {
-      value = displayedRoll.value?.[field.key];
-    } catch {
-      // An extreme face can make an otherwise valid expression fail.
-    }
-    return { ...field, value };
-  }),
+  statisticFields.map((field) => ({
+    ...field,
+    value: displayedRoll.value?.[field.key],
+  })),
 );
 </script>
 
@@ -1725,7 +1720,11 @@ const statistics = computed(() =>
                     <dd
                       class="font-serif text-2xl font-semibold break-all text-highlighted"
                     >
-                      {{ statistic.value ?? "—" }}
+                      {{
+                        statistic.value === null
+                          ? "N/A"
+                          : (statistic.value ?? "—")
+                      }}
                     </dd>
                   </div>
                 </dl>

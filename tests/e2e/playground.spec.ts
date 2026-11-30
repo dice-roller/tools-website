@@ -372,13 +372,53 @@ test("playground shows statistics for the displayed roll", async ({ page }) => {
   await expect(values).toHaveText(["—", "—", "—", "—"]);
   await notation.fill("10-d6");
   await roll.click();
-  await expect(values).toHaveText([/^[4-9]$/, "9", "4", "6.5"]);
+  await expect(values).toHaveText([/^[4-9]$/, "4", "9", "6.5"]);
   await notation.fill("2+3");
   await roll.click();
   await expect(values).toHaveText(["5", "5", "5", "5"]);
 
   await page.getByRole("button", { name: "Preview roll 1: 10-d6" }).click();
-  await expect(values).toHaveText([/^[4-9]$/, "9", "4", "6.5"]);
+  await expect(values).toHaveText([/^[4-9]$/, "4", "9", "6.5"]);
+});
+
+test("playground handles unavailable statistics and keeps zero values", async ({
+  page,
+}) => {
+  await page.goto("/playground");
+  const values = page.locator('dl[aria-label="Roll statistics"] dd');
+  const notation = page.getByLabel("Notation", { exact: true });
+  const roll = page.getByRole("button", { name: "Roll dice", exact: true });
+
+  await notation.fill("10/d6");
+  await roll.click();
+  await expect(values).toHaveText([/^[0-9.]+$/, "1.67", "10", "N/A"]);
+
+  await page.getByRole("tab", { name: "Data", exact: true }).click();
+  const panel = page.getByRole("tabpanel", { name: "Data" });
+  const code = panel.locator("pre code");
+  await expect(code).toContainText('"averageTotal": null');
+  expect(JSON.parse((await code.textContent())!)).toMatchObject({
+    minTotal: 1.67,
+    maxTotal: 10,
+    averageTotal: null,
+  });
+  await panel.getByRole("button", { name: "Concise", exact: true }).click();
+  await expect(code).not.toContainText("averageTotal");
+  await expect(code).toContainText("10/d6");
+
+  await notation.fill("d6^2");
+  await roll.click();
+  await expect(values).toHaveText([/^[0-9]+$/, "N/A", "N/A", "N/A"]);
+
+  await notation.fill("d6-d6");
+  await roll.click();
+  await expect(values).toHaveText([/^-?[0-9]+$/, "-5", "5", "0"]);
+
+  await notation.fill("2d20kh1");
+  await roll.click();
+  await expect
+    .poll(async () => Number(await values.nth(3).textContent()))
+    .toBeCloseTo(13.825, 10);
 });
 
 test("history previews stored results until a successful roll", async ({
