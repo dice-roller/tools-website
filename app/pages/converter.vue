@@ -447,7 +447,7 @@ const help: AccordionItem[] = [
                   <template #hint>
                     <FieldInfo
                       label="Output format"
-                      text="Full preserves historical statistics. Concise is for individual rolls and omits historical statistics."
+                      text="Full preserves stored statistics, including unavailable (null) values. Concise is for individual rolls and omits statistics."
                     />
                   </template>
 
@@ -790,11 +790,12 @@ const help: AccordionItem[] = [
                 migrations to legacy are not supported.
               </p>
               <p>
-                Full output preserves historical statistics and supports
+                Full output preserves stored statistics, including
+                <code>null</code> for unavailable statistics, and supports
                 individual rolls and histories. Concise output is only available
-                for individual rolls and does not retain historical statistics.
-                Available output formats are restricted automatically for
-                histories.
+                for individual rolls and omits statistics, which are
+                recalculated when imported by v6. Available output formats are
+                restricted automatically for histories.
               </p>
               <p>
                 Strict conversion rejects ambiguous or inconsistent data.

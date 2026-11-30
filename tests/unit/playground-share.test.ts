@@ -133,6 +133,27 @@ test("uses Full data when Concise would lose recorded statistics", async () => {
   );
 });
 
+test("restores nullable statistics in concise and full shared rolls", async () => {
+  const settings = defaultShareSettings();
+  const roll = Roll.import({ notation: "10/d6", rolls: [[2]] });
+  assert.equal(roll.averageTotal, null);
+  const full = { ...new Roll("d6").export(), minTotal: null };
+  const snapshot = {
+    settings,
+    history: [
+      { roll, settings, data: {} },
+      { roll: Roll.import(full), settings, data: {} },
+    ],
+  };
+  const url = await encodePlaygroundUrl(pageUrl, snapshot);
+  const payload = readPayload(url);
+  assert.deepEqual(payload.r[0][1], { notation: "10/d6", rolls: [[2]] });
+  assert.deepEqual(payload.r[1][1], full);
+  const restored = await decodePlaygroundUrl(url);
+  assert.deepEqual(restored.history[0]?.roll.export(), roll.export());
+  assert.deepEqual(restored.history[1]?.roll.export(), full);
+});
+
 test("restores a displayed roll whose history entry was removed", async () => {
   const settings = defaultShareSettings();
   const roll = Roll.import({ notation: "d6", rolls: [[4]] });
