@@ -7,7 +7,22 @@ const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function audit(page: Page) {
   // Audit the entire page, including open menus and teleported overlays.
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    // Audit the final visual state, not a partially faded dialog or overlay.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => {
+          const timing = animation.effect?.getComputedTiming();
+          return timing && Number.isFinite(timing.endTime);
+        })
+        .map((animation) => animation.finished),
+    );
+  });
   const { violations } = await new AxeBuilder({ page })
     .withTags(wcagTags)
     .analyze();
