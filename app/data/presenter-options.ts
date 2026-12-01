@@ -50,7 +50,7 @@ export const presenterDefinitions = {
         label: "Expand inline rolls",
         type: "boolean",
         description:
-          "Show rolls used to calculate quantities, sides and modifier counts.",
+          "Show rolls used to calculate quantities, sides, modifier counts and mapped values.",
       },
       {
         key: "separator",
@@ -83,6 +83,7 @@ export const presenterDefinitions = {
         minimum: 20,
         maximum: 400,
       },
+      { key: "noWrap", label: "Keep on one line", type: "boolean" },
       {
         key: "width",
         label: "Drawing width",
@@ -91,7 +92,13 @@ export const presenterDefinitions = {
         description: "Width in SVG drawing units.",
         disabledWhen: { key: "noWrap", equals: true },
       },
-      { key: "noWrap", label: "Keep on one line", type: "boolean" },
+      {
+        key: "expandInlineRolls",
+        label: "Expand inline rolls",
+        type: "boolean",
+        description:
+          "Show evaluated mapping expressions, including nested dice.",
+      },
       { key: "stroke", label: "Stroke colour", type: "colour" },
       { key: "filled", label: "Fill dice", type: "boolean" },
       {

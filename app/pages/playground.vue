@@ -817,6 +817,11 @@ const exampleGroups: { label: string; examples: PlaygroundExample[] }[] = [
       { label: "Unique dice", notation: "5d6u" },
       { label: "Success counting", notation: "6d10>=8" },
       { label: "Weighted targets", notation: "6d10>=8=10:2" },
+      { label: "Mapped dice", notation: "2d6map($$value+d8)" },
+      {
+        label: "Conditional map",
+        notation: "4d8map(($$value>=5) ? ($$value+d4) : ($$value-2))",
+      },
     ],
   },
   {

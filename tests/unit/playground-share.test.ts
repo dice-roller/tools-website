@@ -55,6 +55,7 @@ test("packs presenter overrides and restores ordered rolls with their own bindin
   settings.variables = '{"bonus":42}';
   settings.presenter = "SVG";
   settings.svgOptions.size = 72;
+  settings.svgOptions.expandInlineRolls = true;
   settings.textOptions.flagSymbols.drop = "DROP";
   settings.tab = "data";
   settings.dataFormat = "concise";
@@ -83,7 +84,7 @@ test("packs presenter overrides and restores ordered rolls with their own bindin
   assert.ok(link.length <= maxShareUrlLength);
 
   const packed = readPayload(link);
-  assert.deepEqual(packed.s.svgOptions, { size: 72 });
+  assert.deepEqual(packed.s.svgOptions, { expandInlineRolls: true, size: 72 });
   assert.deepEqual(packed.s.textOptions, { flagSymbols: { drop: "DROP" } });
   assert.deepEqual(packed.c, [
     [{ engine: "mersenne", seed: "42" }, { bonus: 3 }],
@@ -203,5 +204,35 @@ test("rejects unsupported versions, invalid history references and invalid previ
   await assert.rejects(
     decodePlaygroundUrl(linkWithPayload('{"s":{"svgOptions":{"size":"72"}}}')),
     /settings/,
+  );
+});
+
+test("restores mapped rolls and the SVG expansion setting", async () => {
+  const settings = defaultShareSettings();
+  settings.presenter = "SVG";
+  settings.svgOptions.expandInlineRolls = true;
+  const history = [
+    new Roll("2d6map($$value+d8map($$value*2))"),
+    new Roll("{d6,d8}map($$value+d4)kh1"),
+  ].map((roll) => ({ roll, settings, data: {} }));
+  const url = await encodePlaygroundUrl(pageUrl, { settings, history });
+  const restored = await decodePlaygroundUrl(url);
+  assert.equal(restored.settings.svgOptions.expandInlineRolls, true);
+  assert.deepEqual(
+    restored.history.map(({ roll }) => roll.export()),
+    history.map(({ roll }) => roll.export()),
+  );
+});
+
+test("older links default to collapsed SVG maps and reject invalid expansion values", async () => {
+  const restored = await decodePlaygroundUrl(
+    linkWithPayload('{"s":{"svgOptions":{"size":72}}}'),
+  );
+  assert.equal(restored.settings.svgOptions.expandInlineRolls, false);
+  await assert.rejects(
+    decodePlaygroundUrl(
+      linkWithPayload('{"s":{"svgOptions":{"expandInlineRolls":"true"}}}'),
+    ),
+    /Invalid shared settings/,
   );
 });

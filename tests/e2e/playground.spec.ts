@@ -820,8 +820,8 @@ test("examples replace notation and immediately roll", async ({ page }) => {
   const items = page.getByRole("menuitem").filter({
     hasNot: page.getByTestId("example-data-info"),
   });
+  await expect(items).toHaveCount(18);
   const count = await items.count();
-  expect(count).toBe(16);
   await expect(page.getByTestId("example-data-info")).toHaveCount(3);
   await page.keyboard.press("Escape");
 
@@ -1989,3 +1989,88 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(seed).toHaveValue("42");
   });
 }
+
+test("SVG map expansion updates stored results, code and share links", async ({
+  page,
+}) => {
+  await page.goto("/playground");
+  const notation = page.getByLabel("Notation", { exact: true });
+  const presenter = page.getByLabel("Presenter", { exact: true });
+  const visual = page.getByRole("tabpanel", { name: "Visual" });
+  const svg = visual.locator("svg.result-preview");
+  const dataTab = page.getByRole("tab", { name: "Data", exact: true });
+  const visualTab = page.getByRole("tab", { name: "Visual", exact: true });
+  const dataPanel = page.getByRole("tabpanel", { name: "Data" });
+  const data = dataPanel.locator("pre code");
+  const options = page.getByRole("button", {
+    name: "Presenter options",
+    exact: true,
+  });
+  const back = page.getByRole("button", { name: "Back to configuration" });
+  const expand = page.getByRole("switch", {
+    name: "Expand inline rolls",
+    exact: true,
+  });
+
+  await notation.fill("2d6map($$value+d8)");
+  await notation.press("Enter");
+  await selectMenuOption(page, presenter, "SVG");
+  await expect(svg.locator("[data-modifier=map]")).toHaveCount(2);
+  await expect(svg.locator("g[data-die-type]")).toHaveCount(2);
+  await dataTab.click();
+  await expect(data).toContainText('"mapResult"');
+  const stored = JSON.parse((await data.textContent())!);
+  await dataPanel.getByRole("button", { name: "Concise", exact: true }).click();
+  await expect(data).toContainText('"mapResult"');
+  await dataPanel.getByRole("button", { name: "Full", exact: true }).click();
+  await visualTab.click();
+
+  await options.click();
+  await expect(expand).toHaveAttribute("aria-checked", "false");
+  await expand.focus();
+  await expand.press("Space");
+  await expect(expand).toHaveAttribute("aria-checked", "true");
+  await expect(svg.locator(".mapped-die-result")).toHaveCount(2);
+  await expect(svg.locator("g[data-die-type]")).toHaveCount(4);
+
+  await dataTab.click();
+  await expect
+    .poll(async () => JSON.parse((await data.textContent())!))
+    .toEqual(stored);
+  await page.getByRole("tab", { name: "Code", exact: true }).click();
+  await expect(
+    page.getByRole("tabpanel", { name: "Code" }).locator("pre code").last(),
+  ).toContainText("expandInlineRolls: true");
+  await visualTab.click();
+  await back.click();
+  await selectMenuOption(page, presenter, "Text");
+  await options.click();
+  await expect(expand).toHaveAttribute("aria-checked", "false");
+  await back.click();
+  await selectMenuOption(page, presenter, "SVG");
+  await expect(svg.locator("g[data-die-type]")).toHaveCount(4);
+
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  const link = page
+    .getByRole("dialog", { name: "Share Playground" })
+    .getByRole("textbox", { name: "Share link" });
+  await expect(link).toHaveValue(/#play=v1\./);
+  const url = await link.inputValue();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("dialog", { name: "Share Playground" }),
+  ).toBeHidden();
+  await page.goto(url);
+  // A hash-only navigation does not remount the Playground or restore its state.
+  await page.reload();
+  await expect(svg.locator("g[data-die-type]")).toHaveCount(4);
+  await options.click();
+  await expect(expand).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: "Reset presenter options" }).click();
+  await expect(expand).toHaveAttribute("aria-checked", "false");
+  await expect(svg.locator("g[data-die-type]")).toHaveCount(2);
+  await dataTab.click();
+  await expect
+    .poll(async () => JSON.parse((await data.textContent())!))
+    .toEqual(stored);
+});

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { Roll } from "@dice-roller/rpg-dice-roller";
 import { legacyExample } from "../../app/data/converter-example";
 
 async function selectOption(page: Page, field: string, option: string) {
@@ -483,5 +484,40 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       .fill("{invalid");
     await expect(panel).toHaveCount(0);
     await expect.poll(cardTop).toBeCloseTo(before, 0);
+  });
+}
+
+for (const notation of [
+  "2d6map($$value+d8map($$value*2))",
+  "{d6,d8}map($$value+d4)kh1",
+]) {
+  test(`converter preserves mapped results for ${notation}`, async ({
+    page,
+  }) => {
+    const roll = new Roll(notation);
+    const original = roll.export();
+    await page.goto("/converter");
+    const input = page.getByRole("textbox", { name: "Data to convert" });
+    const output = page.getByRole("textbox", { name: "Converted data" });
+    const submit = page.getByRole("button", { name: "Convert data" });
+
+    await input.fill(JSON.stringify(original));
+    await selectOption(page, "Output format", "Concise");
+    await submit.click();
+    await expect(output).toBeVisible();
+    const concise = JSON.parse(await output.inputValue());
+    expect(JSON.stringify(concise)).toContain('"mapResult"');
+    expect(Roll.import(concise).export().result).toEqual(original.result);
+
+    await input.fill(JSON.stringify(concise));
+    await selectOption(page, "Output format", "Full");
+    await submit.click();
+    await expect(output).toBeVisible();
+    const full = JSON.parse(await output.inputValue());
+    expect(full.result).toEqual(original.result);
+    expect(full.total).toBe(original.total);
+    expect(full.minTotal).toBe(original.minTotal);
+    expect(full.maxTotal).toBe(original.maxTotal);
+    expect(full.averageTotal).toBe(original.averageTotal);
   });
 }
