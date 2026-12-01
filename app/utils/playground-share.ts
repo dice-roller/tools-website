@@ -56,6 +56,7 @@ const settingsDefaults = {
     },
   },
   svgOptions: {
+    expandInlineRolls: false,
     size: 140,
     width: 1040,
     noWrap: false,
