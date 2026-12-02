@@ -1,3 +1,7 @@
+<p align="center">
+    <img src="https://assets.dice-roller.dev/logos/logo.svg" alt="RPG Dice Roller" width="200"/>
+</p>
+
 # Dice Roller Tools website
 
 The standalone website for browser-based [RPG Dice Roller](https://github.com/dice-roller/rpg-dice-roller) tools, built with Nuxt 4, Vue 3, Nuxt UI and Tailwind CSS 4.
