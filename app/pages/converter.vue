@@ -22,6 +22,7 @@ import type {
   FormErrorEvent,
 } from "@nuxt/ui";
 import { legacyExample } from "~/data/converter-example";
+import { useAssetUrl } from "~/composables/useAssetUrl.ts";
 
 definePageMeta({ toolArtwork: true });
 
@@ -30,6 +31,8 @@ const formReady = ref(false);
 onMounted(() => {
   formReady.value = true;
 });
+
+const backgroundImage = `url('${useAssetUrl("backgrounds/background-02-dark.webp")}')`;
 
 const { documentationBaseUrl } = useRuntimeConfig().public;
 const converterDocumentationUrl = new URL(
@@ -858,7 +861,7 @@ const help: AccordionItem[] = [
   inset: 0 0 auto auto;
   width: min(100%, 65rem);
   height: 20rem;
-  background-image: url("~/assets/images/converter-background.webp");
+  background-image: v-bind(backgroundImage);
   background-size: cover;
   background-position: center right;
   background-repeat: no-repeat;

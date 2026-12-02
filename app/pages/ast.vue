@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from "@nuxt/ui";
+import { useAssetUrl } from "~/composables/useAssetUrl.ts";
 
 useSeoMeta({
   title: "AST explorer · Dice Roller Tools",
   description:
     "Enter dice notation and explore its parsed abstract syntax tree (AST) to see how expressions are structured.",
 });
+
+const backgroundImage = `url('${useAssetUrl("backgrounds/background-01-trans.webp")}')`;
 
 const breadcrumbs: BreadcrumbItem[] = [
   { label: "Home", icon: "i-heroicons-home", to: "/" },
@@ -72,7 +75,7 @@ const breadcrumbs: BreadcrumbItem[] = [
   inset: 0 0 auto auto;
   width: min(100%, 65rem);
   height: 20rem;
-  background-image: url("~/assets/images/ast-background.webp");
+  background-image: v-bind(backgroundImage);
   background-size: cover;
   background-position: center right;
   background-repeat: no-repeat;

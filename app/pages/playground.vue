@@ -22,6 +22,7 @@ import {
   createReusableTemplate,
   useBreakpoints,
 } from "@vueuse/core";
+import { useAssetUrl } from "~/composables/useAssetUrl.ts";
 
 // Prerendered controls must not accept input before their Vue handlers exist.
 const formReady = ref(false);
@@ -41,6 +42,8 @@ onNuxtReady(async () => {
     formReady.value = true;
   }
 });
+
+const backgroundImage = `url('${useAssetUrl("backgrounds/background-04-dark.webp")}')`;
 
 const { documentationBaseUrl } = useRuntimeConfig().public;
 const notationGuideUrl = new URL(
@@ -1909,7 +1912,7 @@ const statistics = computed(() =>
   inset: 0 0 auto auto;
   width: min(100%, 65rem);
   height: 15rem;
-  background-image: url("~/assets/images/playground-background.webp");
+  background-image: v-bind(backgroundImage);
   background-size: cover;
   background-position: center right;
   background-repeat: no-repeat;

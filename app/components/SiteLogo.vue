@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import logo from "~/assets/images/logo.svg";
+import { useAssetUrl } from "~/composables/useAssetUrl.ts";
+
+const logo = useAssetUrl("logos/logo.svg");
 </script>
 
 <template>

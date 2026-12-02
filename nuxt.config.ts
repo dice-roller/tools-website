@@ -12,6 +12,7 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
+      assetsBaseUrl: "https://assets.dice-roller.dev/",
       documentationBaseUrl: "https://dice-roller.github.io/documentation/",
     },
   },

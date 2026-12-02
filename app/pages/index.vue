@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { ButtonProps } from "@nuxt/ui";
 import { tools } from "~/data/tools";
+import { useAssetUrl } from "~/composables/useAssetUrl.ts";
 
+const backgroundImage = `url('${useAssetUrl("backgrounds/background-03-trans.webp")}')`;
 const documentationUrl = useRuntimeConfig().public.documentationBaseUrl;
 
 useSeoMeta({
@@ -121,7 +123,7 @@ const links: ButtonProps[] = [
   width: min(100%, 85rem);
   translate: -50% 0;
   height: 25rem;
-  background-image: url("~/assets/images/home-background.webp");
+  background-image: v-bind(backgroundImage);
   background-size: auto 100%;
   background-position-x: center;
   background-position-y: bottom;

@@ -39,7 +39,7 @@ For GitHub Pages, set a repository Actions variable named `NUXT_PUBLIC_DOCUMENTA
 - `app/assets/css/main.css`: shared Tailwind CSS and Nuxt UI styles.
 - `nuxt.config.ts`: framework, module and static hosting configuration.
 
-The homepage uses Nuxt UI's Parchment preset (palette and tokens in `app/assets/css/main.css`, semantic colours and icons in `app/app.config.ts`). Fonts are bundled locally. The existing documentation logo is reused from the [documentation repository](https://github.com/dice-roller/documentation/blob/next/docs/public/dice-roller-logo.png); the current artwork derived from [Font Awesome](https://fontawesome.com/license/free) is retained pending its replacement. The hero background is a WebP-optimised copy of the [documentation artwork](https://github.com/dice-roller/documentation/blob/next/docs/.vitepress/theme/home-background.png), with a theme-aware overlay for text legibility. The converter runs locally in the browser and supports file input, conversion, copying and downloading exports.
+The homepage uses Nuxt UI's Parchment preset (palette and tokens in `app/assets/css/main.css`, semantic colours and icons in `app/app.config.ts`). Fonts are bundled locally. The converter runs locally in the browser and supports file input, conversion, copying and downloading exports.
 
 Nuxt automatically creates routes from Vue files in `app/pages/`. For example, `app/pages/index.vue` becomes `/` and `app/pages/converter.vue` becomes `/converter`. Use `NuxtLink` for internal navigation. Components, layouts and composables can live in `app/components/`, `app/layouts/` and `app/composables/` respectively.
 
