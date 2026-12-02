@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import logo from "~/assets/images/dice-roller-logo.png";
+import logo from "~/assets/images/logo.svg";
 </script>
 
 <template>

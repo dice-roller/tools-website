@@ -121,7 +121,7 @@ const links: ButtonProps[] = [
   width: min(100%, 85rem);
   translate: -50% 0;
   height: 25rem;
-  background-image: url("~/assets/images/home-background.png");
+  background-image: url("~/assets/images/home-background.webp");
   background-size: auto 100%;
   background-position-x: center;
   background-position-y: bottom;

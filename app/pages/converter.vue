@@ -858,7 +858,7 @@ const help: AccordionItem[] = [
   inset: 0 0 auto auto;
   width: min(100%, 65rem);
   height: 20rem;
-  background-image: url("~/assets/images/converter-background.png");
+  background-image: url("~/assets/images/converter-background.webp");
   background-size: cover;
   background-position: center right;
   background-repeat: no-repeat;
