@@ -36,3 +36,4 @@ export const tools: readonly Tool[] = [
 ];
 
 export const githubOrganisationUrl = "https://github.com/dice-roller";
+export const discordUrl = "https://discord.gg/2Fu7Bt63N";
