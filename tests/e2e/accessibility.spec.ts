@@ -452,16 +452,37 @@ test("documentation links use the configured base URL", async ({ page }) => {
   ).toHaveAttribute("href", url);
 });
 
-test("shared GitHub links point to the Dice Roller organisation", async ({
+test("shared GitHub and Discord links point to the official community", async ({
   page,
 }) => {
   await openHomepage(page, "light");
-  await expect(
-    page.getByRole("link", { name: "Dice Roller on GitHub", exact: true }),
-  ).toHaveAttribute("href", "https://github.com/dice-roller");
-  await expect(
-    page.getByRole("contentinfo").getByRole("link", { name: "GitHub" }),
-  ).toHaveAttribute("href", "https://github.com/dice-roller");
+  const header = page.getByRole("banner");
+  const footer = page.getByRole("contentinfo");
+  for (const region of [header, footer]) {
+    const github = region.getByRole("link", {
+      name: "Dice Roller on GitHub",
+      exact: true,
+    });
+    await expect(github).toBeVisible();
+    await expect(github).toHaveAttribute(
+      "href",
+      "https://github.com/dice-roller",
+    );
+    await expect(github).toHaveAttribute("target", "_blank");
+    await expect(github).toHaveText("");
+  }
+
+  const discord = footer.getByRole("link", {
+    name: "Join Dice Roller on Discord",
+    exact: true,
+  });
+  await expect(discord).toBeVisible();
+  await expect(discord).toHaveAttribute("href", "https://discord.gg/2Fu7Bt63N");
+  await expect(discord).toHaveAttribute("target", "_blank");
+  await expect(discord.locator("svg")).toBeVisible();
+  await expect(discord).toHaveText("");
+  await discord.focus();
+  await expect(discord).toBeFocused();
 });
 
 for (const mode of ["light", "dark"] as const) {
