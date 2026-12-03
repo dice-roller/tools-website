@@ -723,6 +723,15 @@ for (const mode of ["light", "dark"] as const) {
       name: "A preview of the AST explorer",
     });
     await expect(preview.getByText("Planned", { exact: true })).toBeVisible();
+    await expect(
+      preview.getByText("Planned feature — preview only", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      preview.getByText(
+        "The AST explorer is not available yet. The screenshots below are design examples, not interactive forms.",
+        { exact: true },
+      ),
+    ).toBeVisible();
 
     const image = preview.getByRole("img", { name: /Design concept/ });
     await expect(image).toHaveAttribute(

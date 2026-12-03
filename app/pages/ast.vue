@@ -5,7 +5,7 @@ import { useAssetUrl } from "~/composables/useAssetUrl.ts";
 useSeoMeta({
   title: "AST explorer · Dice Roller Tools",
   description:
-    "Enter dice notation and explore its parsed abstract syntax tree (AST) to see how expressions are structured.",
+    "A planned tool for exploring the parsed abstract syntax tree (AST) of dice notation and understanding how expressions are structured.",
 });
 
 const backgroundImage = `url('${useAssetUrl("backgrounds/background-01-trans.webp")}')`;
@@ -23,7 +23,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     <UContainer class="pb-12 sm:pb-16">
       <UPageHeader
         title="AST explorer"
-        description="Enter dice notation and explore its parsed abstract syntax tree (AST) to see how expressions are structured."
+        description="A planned tool for exploring the parsed abstract syntax tree (AST) of dice notation and understanding how expressions are structured."
         class="border-0 pt-6 pb-8 sm:pt-8"
         :ui="{
           title: 'font-serif text-4xl sm:text-5xl',
@@ -48,6 +48,15 @@ const breadcrumbs: BreadcrumbItem[] = [
             <UBadge color="neutral" variant="subtle" label="Planned" />
           </div>
         </template>
+
+        <UAlert
+          color="warning"
+          variant="subtle"
+          icon="i-heroicons-information-circle"
+          title="Planned feature — preview only"
+          description="The AST explorer is not available yet. The screenshots below are design examples, not interactive forms."
+          class="mb-4"
+        />
 
         <figure class="space-y-4">
           <UColorModeImage
