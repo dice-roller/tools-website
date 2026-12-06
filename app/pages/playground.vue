@@ -789,89 +789,6 @@ const dice = [
   { label: "DF", icon: "i-lucide-square-plus", notation: "dF" },
 ];
 
-interface PlaygroundExample {
-  label: string;
-  notation: string;
-  data?: RollInputData;
-}
-
-const exampleGroups: { label: string; examples: PlaygroundExample[] }[] = [
-  {
-    label: "Common rolls",
-    examples: [
-      { label: "Basic roll", notation: "2d6+3" },
-      { label: "Advantage", notation: "2d20kh1" },
-      { label: "Disadvantage", notation: "2d20kl1" },
-      { label: "Ability scores", notation: "4d6kh3" },
-    ],
-  },
-  {
-    label: "Dice types",
-    examples: [
-      { label: "Fudge dice", notation: "4dF" },
-      { label: "Custom faces", notation: "3d{1,2,5,8}" },
-      { label: "Range dice", notation: "4d{-2...2}" },
-    ],
-  },
-  {
-    label: "Modifiers",
-    examples: [
-      { label: "Exploding dice", notation: "2d6!2" },
-      { label: "Re-roll once", notation: "2d8ro=8" },
-      { label: "Unique dice", notation: "5d6u" },
-      { label: "Success counting", notation: "6d10>=8" },
-      { label: "Weighted targets", notation: "6d10>=8=10:2" },
-      { label: "Mapped dice", notation: "2d6map($$value+d8)" },
-      {
-        label: "Conditional map",
-        notation: "4d8map(($$value>=5) ? ($$value+d4) : ($$value-2))",
-      },
-    ],
-  },
-  {
-    label: "Expressions",
-    examples: [
-      { label: "Roll groups", notation: "{4d10, 5d6, 2d10}k2" },
-      { label: "Calculated sides", notation: "3d(2*6)" },
-      { label: "Maths functions", notation: "floor(4d6/3)" },
-      {
-        label: "Conditional roll",
-        notation: "((2d6 + 4) > 10) ? (2d8) : (0)",
-      },
-    ],
-  },
-  {
-    label: "Variables",
-    examples: [
-      {
-        label: "Attack bonus",
-        notation: "d20+$bonus",
-        data: { bonus: 3 },
-      },
-      {
-        label: "Character attack",
-        notation: "d20+$character.attackBonus",
-        data: { character: { attackBonus: 2 } },
-      },
-      {
-        label: "Calculated quantity",
-        notation: "(max($bonus+$character.attackBonus, 4))d10",
-        data: { bonus: 3, character: { attackBonus: 2 } },
-      },
-    ],
-  },
-];
-
-const examples: DropdownMenuItem[][] = exampleGroups.map((group) => [
-  { type: "label", label: group.label },
-  ...group.examples.map(({ label, notation, data }) => ({
-    label,
-    description: notation,
-    data,
-    onSelect: () => rollNotation(notation, data),
-  })),
-]);
-
 const tabs: TabsItem[] = [
   { label: "Visual", icon: "i-lucide-eye", value: "visual" },
   { label: "Text", icon: "i-lucide-file-text", value: "text" },
@@ -1022,28 +939,9 @@ const statistics = computed(() =>
                     </svg>
                   </template>
                 </UButton>
-                <UDropdownMenu
-                  :items="examples"
-                  :modal="false"
-                  :content="{ align: 'end' }"
-                  :ui="{
-                    content: 'w-72 max-w-[calc(100vw-1rem)]',
-                    itemDescription:
-                      'font-mono whitespace-normal wrap-anywhere',
-                  }"
-                >
-                  <UButton
-                    label="Examples"
-                    icon="i-lucide-book-open"
-                    trailing-icon="i-lucide-chevron-down"
-                    type="button"
-                    color="neutral"
-                    variant="outline"
-                  />
-                  <template #item-trailing="{ item }">
-                    <ExampleDataInfo v-if="item.data" />
-                  </template>
-                </UDropdownMenu>
+                <PlaygroundExamples
+                  @select="({ notation, data }) => rollNotation(notation, data)"
+                />
               </div>
             </div>
           </UCard>
