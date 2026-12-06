@@ -11,6 +11,7 @@ import {
 import { SvgPresenter } from "@dice-roller/svg-presenter";
 import { presenterDefinitions } from "~/data/presenter-options";
 import { downloadFile } from "~/utils/download-file";
+import { formatRollStatistic } from "~/utils/format-roll-statistic";
 import { buildPlaygroundCode } from "~/utils/playground-code";
 import {
   decodePlaygroundUrl,
@@ -1729,9 +1730,10 @@ const statistics = computed(() =>
                       class="font-serif text-2xl font-semibold break-all text-highlighted"
                     >
                       {{
-                        statistic.value === null
-                          ? "N/A"
-                          : (statistic.value ?? "—")
+                        statistic.key === "total" &&
+                        typeof statistic.value === "number"
+                          ? statistic.value
+                          : formatRollStatistic(statistic.value)
                       }}
                     </dd>
                   </div>

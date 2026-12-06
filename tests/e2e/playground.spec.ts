@@ -381,6 +381,34 @@ test("playground shows statistics for the displayed roll", async ({ page }) => {
   await expect(values).toHaveText([/^[4-9]$/, "4", "9", "6.5"]);
 });
 
+test.describe("localised roll statistics", () => {
+  test.use({ locale: "de-DE" });
+
+  test("localises statistics without changing raw data", async ({ page }) => {
+    await page.goto("/playground");
+    const values = page.locator('dl[aria-label="Roll statistics"] dd');
+    await expect(values).toHaveText(["—", "—", "—", "—"]);
+
+    await page.getByLabel("Notation", { exact: true }).fill("2d3kl1+1234");
+    await page.getByRole("button", { name: "Roll dice", exact: true }).click();
+    await expect(values).toHaveText([
+      /^123[5-7]$/,
+      "1.235",
+      "1.237",
+      "1.235,5556",
+    ]);
+
+    await page.getByRole("tab", { name: "Data", exact: true }).click();
+    const code = page
+      .getByRole("tabpanel", { name: "Data" })
+      .locator("pre code");
+    const data = JSON.parse((await code.textContent())!);
+    expect(data.minTotal).toBe(1235);
+    expect(data.maxTotal).toBe(1237);
+    expect(data.averageTotal).toBeCloseTo(1234 + 14 / 9, 10);
+  });
+});
+
 test("playground handles unavailable statistics and keeps zero values", async ({
   page,
 }) => {
