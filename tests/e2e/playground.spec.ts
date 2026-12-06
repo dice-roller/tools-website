@@ -384,9 +384,7 @@ test("playground shows statistics for the displayed roll", async ({ page }) => {
 test.describe("localised roll statistics", () => {
   test.use({ locale: "de-DE" });
 
-  test("formats minimum, maximum and average without changing the total or data", async ({
-    page,
-  }) => {
+  test("localises statistics without changing raw data", async ({ page }) => {
     await page.goto("/playground");
     const values = page.locator('dl[aria-label="Roll statistics"] dd');
     await expect(values).toHaveText(["—", "—", "—", "—"]);
@@ -401,7 +399,9 @@ test.describe("localised roll statistics", () => {
     ]);
 
     await page.getByRole("tab", { name: "Data", exact: true }).click();
-    const code = page.getByRole("tabpanel", { name: "Data" }).locator("pre code");
+    const code = page
+      .getByRole("tabpanel", { name: "Data" })
+      .locator("pre code");
     const data = JSON.parse((await code.textContent())!);
     expect(data.minTotal).toBe(1235);
     expect(data.maxTotal).toBe(1237);
