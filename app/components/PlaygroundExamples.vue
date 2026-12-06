@@ -196,6 +196,12 @@ function selectExample(example: PlaygroundExample) {
                         example.notation
                       }}</code>
                       <span
+                        v-if="example.description"
+                        class="block text-sm text-muted"
+                      >
+                        {{ example.description }}
+                      </span>
+                      <span
                         v-if="example.data !== undefined"
                         data-testid="example-data-info"
                         class="flex items-start gap-1.5 text-xs text-warning"

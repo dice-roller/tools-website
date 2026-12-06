@@ -941,6 +941,7 @@ test("examples browser supports searching, keyboard tabs and focus", async ({
   await page.goto("/playground");
   const trigger = page.getByRole("button", { name: "Examples", exact: true });
   const dialog = page.getByRole("dialog", { name: "Roll examples" });
+  await expect(trigger).toBeEnabled();
   await trigger.press("Enter");
   await expect(dialog).toBeVisible();
   await expect(
@@ -962,9 +963,24 @@ test("examples browser supports searching, keyboard tabs and focus", async ({
   await notationTab.press("ArrowRight");
   await expect(gameTab).toHaveAttribute("aria-selected", "true");
   await expect(gameTab).toBeFocused();
-  await expect(
-    dialog.getByText("Game-specific examples are coming soon."),
-  ).toBeVisible();
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText([
+    "Curseborne",
+    "Cyberpunk RED",
+    "Dungeons & Dragons (4e)",
+    "Dungeons & Dragons (5e)",
+    "Exalted",
+    "Forbidden Lands",
+    "Mayfair Exponential Game System (MEGS)",
+    "Modiphius 2d20",
+    "Savage Worlds",
+    "Shadowrun (5e)",
+    "Storypath Ultra",
+    "Storytelling System",
+    "Traveller (Mongoose 2e)",
+    "Twilight Sword",
+    "Warhammer 40,000",
+    "World of Darkness (5th Edition)",
+  ]);
   await expect(
     dialog.getByRole("searchbox", { name: "Search games or rolls" }),
   ).toHaveValue("");
@@ -989,6 +1005,82 @@ test("examples browser supports searching, keyboard tabs and focus", async ({
   await page.reload();
   await trigger.click();
   await expect(gameTab).toHaveAttribute("aria-selected", "true");
+  const gameSearch = dialog.getByRole("searchbox", {
+    name: "Search games or rolls",
+  });
+  await gameSearch.fill("d&d");
+  await expect(dialog.getByRole("status")).toHaveText("3 examples");
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText([
+    "Dungeons & Dragons (4e)",
+    "Dungeons & Dragons (5e)",
+  ]);
+  await dialog
+    .getByRole("button", { name: /^Attack roll with advantage/ })
+    .press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("2d20kh1+5");
+
+  await trigger.click();
+  await gameSearch.fill("curseborne");
+  const gameHeadings = dialog.getByRole("heading", { level: 3 });
+  await expect(gameHeadings).toHaveText(["Curseborne", "Storypath Ultra"]);
+  await dialog.getByRole("button", { name: /^Initiative/ }).press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("(max(3 + 2, 1 + 2))d10>=8=10:2");
+
+  await trigger.click();
+  for (const game of [
+    "Star Trek Adventures",
+    "Dune",
+    "Achtung Cthulhu",
+    "Cohors Cthulhu",
+  ]) {
+    await gameSearch.fill(game);
+    await expect(dialog.getByRole("status")).toHaveText("1 example");
+    await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(
+      "Modiphius 2d20",
+    );
+  }
+  await dialog
+    .getByRole("button", { name: /^Skill check with a two-success threshold/ })
+    .press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("2d20<=12<=6:2");
+
+  await trigger.click();
+  await gameSearch.fill("twilight sword");
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(
+    "Twilight Sword",
+  );
+  await dialog.getByRole("button", { name: /^Ability check/ }).press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("1d12<=7cs=1cf=12");
+
+  await trigger.click();
+  for (const [query, system] of [
+    ["World Below", "Storypath Ultra"],
+    ["At the Gates", "Storypath Ultra"],
+    ["Monster Kingdoms", "Storypath Ultra"],
+    ["Exalted 3rd Edition", "Exalted"],
+    ["Exalted Essence", "Exalted"],
+    ["VTM", "World of Darkness (5th Edition)"],
+    ["HTR", "World of Darkness (5th Edition)"],
+    ["WTA", "World of Darkness (5th Edition)"],
+  ]) {
+    await gameSearch.fill(query);
+    await expect(gameHeadings).toHaveText(system);
+  }
+  await gameSearch.fill("Chronicles of Darkness");
+  await expect(gameHeadings).toHaveText("Storytelling System");
 });
 
 test("examples browser fits narrow and short viewports", async ({ page }) => {
@@ -1027,6 +1119,15 @@ test("examples browser fits narrow and short viewports", async ({ page }) => {
   await expect(
     page.getByRole("textbox", { name: "Notation", exact: true }),
   ).toHaveValue("((2d6 + 4) > 10) ? (2d8) : (0)");
+
+  await page.getByRole("button", { name: "Examples", exact: true }).click();
+  await dialog.getByRole("tab", { name: "Game systems" }).click();
+  await dialog.getByRole("searchbox").fill("forbidden lands");
+  await dialog.getByRole("button", { name: /^D12 Artifact Die/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("1d12>=6>=8:2>=10:3>=12:4");
 });
 
 test("result tabs display and copy JSON and plain text", async ({ page }) => {
