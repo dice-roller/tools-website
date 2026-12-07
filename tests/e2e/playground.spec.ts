@@ -9,6 +9,7 @@ import {
 } from "@dice-roller/rpg-dice-roller";
 import { SvgPresenter } from "@dice-roller/svg-presenter";
 import { encode } from "@dice-roller/playground-share";
+import { notationExamples } from "../../app/data/playground-examples";
 
 // Nuxt UI's select menu restores focus as its closing animation completes.
 // Wait for the portalled listbox to unmount before editing another field.
@@ -862,23 +863,57 @@ test("examples load notation and wait for Roll dice", async ({ page }) => {
     hasNot: page.getByTestId("example-data-info"),
   });
   await expect(items).toHaveCount(21);
-  const count = await items.count();
-  await expect(page.getByTestId("example-data-info")).toHaveCount(3);
-  await page.keyboard.press("Escape");
-
-  for (let index = 0; index < count; index++) {
-    await examples.click();
-    const item = items.nth(index);
-    const expected = await item.locator("code").innerText();
-    await item.click();
-    await expect(roll).toBeFocused();
-    await expect(notation).toHaveValue(expected);
-    await page.keyboard.press("Enter");
-    await expect(result).toContainText(`${expected}:`);
-    await expect(text).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("alert")).toHaveCount(0);
-  }
+  await expect(dialog.getByTestId("example-data-info")).toHaveCount(3);
 });
+
+for (const group of notationExamples) {
+  const examplesWithoutData = group.examples.filter(
+    (example) => example.data === undefined,
+  );
+  if (examplesWithoutData.length === 0) {
+    continue;
+  }
+
+  test(`default roller accepts examples in ${group.label}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/playground");
+    const notation = page.getByRole("textbox", {
+      name: "Notation",
+      exact: true,
+    });
+    const examples = page.getByRole("button", {
+      name: "Examples",
+      exact: true,
+    });
+    const roll = page.getByRole("button", { name: "Roll dice", exact: true });
+    const text = page.getByRole("tab", { name: "Text", exact: true });
+    const result = page
+      .getByRole("tabpanel", { name: "Text" })
+      .getByRole("status");
+    const list = page
+      .getByRole("dialog", { name: "Roll examples" })
+      .getByRole("list", { name: group.label, exact: true });
+
+    await text.click();
+    for (const example of examplesWithoutData) {
+      await examples.click();
+      const item = list.getByTestId("playground-example").filter({
+        has: page.getByText(example.label, { exact: true }),
+        hasNot: page.getByTestId("example-data-info"),
+      });
+      await expect(item.locator("code")).toHaveText(example.notation);
+      await item.click();
+      await expect(roll).toBeFocused();
+      await expect(notation).toHaveValue(example.notation);
+      await page.keyboard.press("Enter");
+      await expect(result).toContainText(`${example.notation}:`);
+      await expect(text).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("alert")).toHaveCount(0);
+    }
+  });
+}
 
 test("variable examples warn and replace data before rolling", async ({
   page,
