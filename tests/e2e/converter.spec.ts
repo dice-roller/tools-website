@@ -521,3 +521,47 @@ for (const notation of [
     expect(full.averageTotal).toBe(original.averageTotal);
   });
 }
+
+test("migrates legacy descriptions without changing the dice results", async ({
+  page,
+}) => {
+  await page.goto("/converter");
+  const input = page.getByRole("textbox", { name: "Data to convert" });
+  const output = page.getByRole("textbox", { name: "Converted data" });
+  const submit = page.getByRole("button", { name: "Convert data" });
+  const cases = [
+    ["2d6 [Fire damage]", '2d6 "Fire damage"', "Fire damage", "block"],
+    ["2d6 # Fire damage", "2d6 // Fire damage", "Fire damage", "inline"],
+    [
+      '2d6 [Fire "and ice" \\ path\nnext line]',
+      String.raw`2d6 "Fire \"and ice\" \\ path` + '\nnext line"',
+      'Fire "and ice" \\ path\nnext line',
+      "block",
+    ],
+  ] as const;
+
+  for (const [notation, expected, text, style] of cases) {
+    await input.fill(
+      JSON.stringify({
+        ...legacyExample,
+        notation,
+        output: `${notation}: [2, 5] = 7`,
+      }),
+    );
+    await selectOption(page, "Output format", "Full");
+    await submit.click();
+    await expect(output).toBeVisible();
+    const full = JSON.parse(await output.inputValue());
+    expect(full).toMatchObject({ notation: expected, total: 7 });
+    expect(Roll.import(full).description).toEqual({ text, style });
+
+    await selectOption(page, "Output format", "Concise");
+    await submit.click();
+    await expect(output).toBeVisible();
+    const concise = JSON.parse(await output.inputValue());
+    expect(concise).toEqual({ notation: expected, rolls: [[2, 5]] });
+    const restored = Roll.import(concise);
+    expect(restored.description).toEqual({ text, style });
+    expect(restored.total).toBe(7);
+  }
+});

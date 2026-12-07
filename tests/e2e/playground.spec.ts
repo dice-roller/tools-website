@@ -3,11 +3,13 @@ import { execFileSync } from "node:child_process";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   EngineRegistry,
+  Roll,
   Roller,
   presenters,
 } from "@dice-roller/rpg-dice-roller";
 import { SvgPresenter } from "@dice-roller/svg-presenter";
 import { encode } from "@dice-roller/playground-share";
+import { notationExamples } from "../../app/data/playground-examples";
 
 // Nuxt UI's select menu restores focus as its closing animation completes.
 // Wait for the portalled listbox to unmount before editing another field.
@@ -547,6 +549,8 @@ test("history re-rolls restore the form and resume the original random sequence"
   const size = page.getByLabel("Dice size", { exact: true });
   await options.click();
   await size.fill("72");
+  await size.press("Tab");
+  await expect(size).toHaveAttribute("aria-valuenow", "72");
   await back.click();
   await expect(options).toBeFocused();
   await variables.fill("{}");
@@ -860,24 +864,58 @@ test("examples load notation and wait for Roll dice", async ({ page }) => {
   const items = dialog.getByTestId("playground-example").filter({
     hasNot: page.getByTestId("example-data-info"),
   });
-  await expect(items).toHaveCount(18);
-  const count = await items.count();
-  await expect(page.getByTestId("example-data-info")).toHaveCount(3);
-  await page.keyboard.press("Escape");
-
-  for (let index = 0; index < count; index++) {
-    await examples.click();
-    const item = items.nth(index);
-    const expected = await item.locator("code").innerText();
-    await item.click();
-    await expect(roll).toBeFocused();
-    await expect(notation).toHaveValue(expected);
-    await page.keyboard.press("Enter");
-    await expect(result).toContainText(`${expected}:`);
-    await expect(text).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("alert")).toHaveCount(0);
-  }
+  await expect(items).toHaveCount(21);
+  await expect(dialog.getByTestId("example-data-info")).toHaveCount(3);
 });
+
+for (const group of notationExamples) {
+  const examplesWithoutData = group.examples.filter(
+    (example) => example.data === undefined,
+  );
+  if (examplesWithoutData.length === 0) {
+    continue;
+  }
+
+  test(`default roller accepts examples in ${group.label}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/playground");
+    const notation = page.getByRole("textbox", {
+      name: "Notation",
+      exact: true,
+    });
+    const examples = page.getByRole("button", {
+      name: "Examples",
+      exact: true,
+    });
+    const roll = page.getByRole("button", { name: "Roll dice", exact: true });
+    const text = page.getByRole("tab", { name: "Text", exact: true });
+    const result = page
+      .getByRole("tabpanel", { name: "Text" })
+      .getByRole("status");
+    const list = page
+      .getByRole("dialog", { name: "Roll examples" })
+      .getByRole("list", { name: group.label, exact: true });
+
+    await text.click();
+    for (const example of examplesWithoutData) {
+      await examples.click();
+      const item = list.getByTestId("playground-example").filter({
+        has: page.getByText(example.label, { exact: true }),
+        hasNot: page.getByTestId("example-data-info"),
+      });
+      await expect(item.locator("code")).toHaveText(example.notation);
+      await item.click();
+      await expect(roll).toBeFocused();
+      await expect(notation).toHaveValue(example.notation);
+      await page.keyboard.press("Enter");
+      await expect(result).toContainText(`${example.notation}:`);
+      await expect(text).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("alert")).toHaveCount(0);
+    }
+  });
+}
 
 test("variable examples warn and replace data before rolling", async ({
   page,
@@ -2311,4 +2349,52 @@ test("SVG map expansion updates stored results, code and share links", async ({
   await expect
     .poll(async () => JSON.parse((await data.textContent())!))
     .toEqual(stored);
+});
+
+test("playground preserves roll descriptions", async ({ page }) => {
+  await page.goto("/playground");
+  const notation = page.getByLabel("Notation", { exact: true });
+  const roll = page.getByRole("button", { name: "Roll dice", exact: true });
+  const result = page
+    .getByRole("tabpanel", { name: "Text" })
+    .getByRole("status");
+  const code = page.getByRole("tabpanel", { name: "Data" }).locator("pre code");
+  const cases = [
+    ['2d1 "Fire damage"', "Fire damage", "block"],
+    ['2d1"Fire damage"', "Fire damage", "block"],
+    ["2d1 /* Fire damage */", "Fire damage", "block"],
+    ["2d1/* Fire damage */", "Fire damage", "block"],
+    ["2d1 // Fire damage", "Fire damage", "inline"],
+    ["2d1// Fire damage", "Fire damage", "inline"],
+    [String.raw`2d1 "\"ice\" \\"`, '"ice" \\', "block"],
+  ] as const;
+
+  for (const [expression, text, style] of cases) {
+    await notation.fill(expression);
+    await roll.click();
+    await page.getByRole("tab", { name: "Text", exact: true }).click();
+    await expect(result).toContainText(expression);
+    await expect(result).toHaveText(/= 2$/);
+    await page.getByRole("tab", { name: "Data", exact: true }).click();
+    await expect(code).toContainText(JSON.stringify(expression));
+    const exported = JSON.parse((await code.textContent())!);
+    const restored = Roll.import(exported);
+    expect(restored.description).toEqual({ text, style });
+    expect(restored.total).toBe(2);
+  }
+});
+
+test("legacy share links retain invalid notation", async ({ page }) => {
+  const expression = "2d1 [Fire damage]";
+  const encoded = await encode({ notation: expression });
+  await page.goto("/playground#play=" + encoded);
+
+  const notation = page.getByLabel("Notation", { exact: true });
+  await expect(notation).toHaveValue(expression);
+  await page.getByRole("button", { name: "Roll dice", exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(notation).toHaveValue(expression);
+  await notation.fill('2d1 "Fire damage"');
+  await page.getByRole("button", { name: "Roll dice", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
