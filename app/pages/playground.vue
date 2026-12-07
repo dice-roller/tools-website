@@ -779,12 +779,16 @@ function focusRollButton(event: Event) {
   }
 }
 
-function rollNotation(notation: string, data?: RollInputData) {
+function loadNotation(notation: string, data?: RollInputData) {
   if (data !== undefined) {
     state.variables = JSON.stringify(data, null, 2);
   }
 
   state.notation = notation;
+}
+
+function rollQuickDie(notation: string) {
+  loadNotation(notation);
   onSubmit();
 }
 
@@ -932,7 +936,7 @@ const statistics = computed(() =>
                   type="button"
                   color="neutral"
                   variant="outline"
-                  @click="rollNotation(die.notation)"
+                  @click="rollQuickDie(die.notation)"
                 >
                   <template v-if="die.label === 'D10'" #leading>
                     <svg
@@ -951,7 +955,7 @@ const statistics = computed(() =>
                   </template>
                 </UButton>
                 <PlaygroundExamples
-                  @select="({ notation, data }) => rollNotation(notation, data)"
+                  @select="({ notation, data }) => loadNotation(notation, data)"
                   @focus-roll="focusRollButton"
                 />
               </div>

@@ -109,7 +109,7 @@ function selectExample(example: PlaygroundExample) {
   <UModal
     v-model:open="open"
     title="Roll examples"
-    description="Choose an example to roll it in the playground."
+    description="Choose an example to load its notation. Use Roll dice when you’re ready."
     :fullscreen="fullscreen"
     :content="modalContent"
     :ui="{
