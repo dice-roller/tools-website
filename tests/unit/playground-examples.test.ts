@@ -1,7 +1,10 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { Roller } from "@dice-roller/rpg-dice-roller";
-import { gameExamples } from "../../app/data/playground-examples.ts";
+import {
+  gameExamples,
+  notationExamples,
+} from "../../app/data/playground-examples.ts";
 
 const examples = new Map(
   gameExamples.flatMap((group) =>
@@ -129,3 +132,21 @@ for (const { label, faces, total, criticalFlags } of cases) {
     assert.equal(drawn, faces.length);
   });
 }
+
+test("roll description examples preserve their text", () => {
+  const group = notationExamples.find(
+    (item) => item.label === "Roll descriptions",
+  );
+  assert.ok(group);
+  assert.equal(group.examples.length, 3);
+  const roller = new Roller();
+
+  for (const example of group.examples) {
+    const roll = roller.roll(example.notation);
+    assert.equal(roll.description?.text, "Fire damage");
+    assert.equal(
+      roll.description?.style,
+      example.label === "Inline description" ? "inline" : "block",
+    );
+  }
+});

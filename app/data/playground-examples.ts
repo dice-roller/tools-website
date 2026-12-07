@@ -59,6 +59,14 @@ export const notationExamples: PlaygroundExampleGroup[] = [
     ],
   },
   {
+    label: "Roll descriptions",
+    examples: [
+      { label: "Quoted description", notation: '2d6 "Fire damage"' },
+      { label: "Block description", notation: "2d6 /* Fire damage */" },
+      { label: "Inline description", notation: "2d6 // Fire damage" },
+    ],
+  },
+  {
     label: "Variables",
     examples: [
       {

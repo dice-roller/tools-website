@@ -893,7 +893,7 @@ const statistics = computed(() =>
                 <template #hint>
                   <FieldInfo
                     label="Notation"
-                    text="Enter an expression using RPG Dice Roller notation."
+                    text="Enter an expression using RPG Dice Roller notation. Add a description using double quotes or /* ... */ for a block, or // for the rest of the line."
                   />
                   <UButton
                     :to="notationGuideUrl"

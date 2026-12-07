@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   EngineRegistry,
+  Roll,
   Roller,
   presenters,
 } from "@dice-roller/rpg-dice-roller";
@@ -860,7 +861,7 @@ test("examples load notation and wait for Roll dice", async ({ page }) => {
   const items = dialog.getByTestId("playground-example").filter({
     hasNot: page.getByTestId("example-data-info"),
   });
-  await expect(items).toHaveCount(18);
+  await expect(items).toHaveCount(21);
   const count = await items.count();
   await expect(page.getByTestId("example-data-info")).toHaveCount(3);
   await page.keyboard.press("Escape");
@@ -1154,7 +1155,7 @@ test("examples browser fits narrow and short viewports", async ({ page }) => {
 test("result tabs display and copy JSON and plain text", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator.clipboard, "write", {
-      value: async (items: ClipboardItem[]) => {
+      value: async (items: ClipboardItem[ ]) => {
         const blob = await items[0]!.getType("text/plain");
         sessionStorage.setItem("copied-code", await blob.text());
       },
@@ -2311,4 +2312,56 @@ test("SVG map expansion updates stored results, code and share links", async ({
   await expect
     .poll(async () => JSON.parse((await data.textContent())!))
     .toEqual(stored);
+});
+
+test("playground preserves descriptions in text and exported results", async ({
+  page,
+}) => {
+  await page.goto("/playground");
+  const notation = page.getByLabel("Notation", { exact: true });
+  const roll = page.getByRole("button", { name: "Roll dice", exact: true });
+  const result = page
+    .getByRole("tabpanel", { name: "Text" })
+    .getByRole("status");
+  const code = page.getByRole("tabpanel", { name: "Data" }).locator("pre code");
+  const cases = [
+    ['2d1 "Fire damage"', "Fire damage", "block"],
+    ['2d1"Fire damage"', "Fire damage", "block"],
+    ["2d1 /* Fire damage */", "Fire damage", "block"],
+    ["2d1/* Fire damage */", "Fire damage", "block"],
+    ["2d1 // Fire damage", "Fire damage", "inline"],
+    ["2d1// Fire damage", "Fire damage", "inline"],
+    [String.raw`2d1 "Fire \"and ice\" \\ path"`, 'Fire "and ice" \\ path', "block"],
+  ] as const;
+
+  for (const [expression, text, style] of cases) {
+    await notation.fill(expression);
+    await roll.click();
+    await page.getByRole("tab", { name: "Text", exact: true }).click();
+    await expect(result).toContainText(expression);
+    await expect(result).toHaveText(/= 2$/);
+    await page.getByRole("tab", { name: "Data", exact: true }).click();
+    await expect(code).toContainText(JSON.stringify(expression));
+    const exported = JSON.parse((await code.textContent())!);
+    const restored = Roll.import(exported);
+    expect(restored.description).toEqual({ text, style });
+    expect(restored.total).toBe(2);
+  }
+});
+
+test("legacy notation in a shared link reports an error without losing the input", async ({
+  page,
+}) => {
+  const expression = "2d1 [Fire damage]";
+  const encoded = await encode({ notation: expression });
+  await page.goto("/playground#play=" + encoded);
+
+  const notation = page.getByLabel("Notation", { exact: true });
+  await expect(notation).toHaveValue(expression);
+  await page.getByRole("button", { name: "Roll dice", exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(notation).toHaveValue(expression);
+  await notation.fill('2d1 "Fire damage"');
+  await page.getByRole("button", { name: "Roll dice", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
