@@ -827,7 +827,7 @@ test("quick dice replace notation and roll without switching tabs", async ({
 test("examples replace notation and immediately roll", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/playground");
-  const notation = page.getByLabel("Notation", { exact: true });
+  const notation = page.getByRole("textbox", { name: "Notation", exact: true });
   const examples = page.getByRole("button", { name: "Examples", exact: true });
   const data = page.getByRole("tab", { name: "Data", exact: true });
   const text = page.getByRole("tab", { name: "Text", exact: true });
@@ -837,7 +837,10 @@ test("examples replace notation and immediately roll", async ({ page }) => {
 
   await data.click();
   await examples.press("Enter");
-  await page.getByRole("menuitem", { name: /^Basic roll/ }).press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Roll examples" });
+  await dialog.getByRole("button", { name: /^Basic roll/ }).press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(examples).toBeFocused();
   await expect(notation).toHaveValue("2d6+3");
   await expect(data).toHaveAttribute("aria-selected", "true");
   await text.click();
@@ -845,7 +848,7 @@ test("examples replace notation and immediately roll", async ({ page }) => {
 
   // Examples without data must work with the default roller configuration.
   await examples.click();
-  const items = page.getByRole("menuitem").filter({
+  const items = dialog.getByTestId("playground-example").filter({
     hasNot: page.getByTestId("example-data-info"),
   });
   await expect(items).toHaveCount(18);
@@ -856,9 +859,7 @@ test("examples replace notation and immediately roll", async ({ page }) => {
   for (let index = 0; index < count; index++) {
     await examples.click();
     const item = items.nth(index);
-    const expected = await item
-      .locator('[data-slot="itemDescription"]')
-      .innerText();
+    const expected = await item.locator("code").innerText();
     await item.click();
     await expect(notation).toHaveValue(expected);
     await expect(result).toContainText(`${expected}:`);
@@ -871,25 +872,18 @@ test("variable examples warn and replace data before rolling", async ({
   page,
 }) => {
   await page.goto("/playground");
-  const notation = page.getByLabel("Notation", { exact: true });
+  const notation = page.getByRole("textbox", { name: "Notation", exact: true });
   const examples = page.getByRole("button", { name: "Examples", exact: true });
+  await expect(notation).toHaveValue("");
   await examples.click();
-  const attack = page.getByRole("menuitem", { name: /^Attack bonus/ });
+  const attack = page.getByRole("button", { name: /^Attack bonus/ });
   const info = attack.getByTestId("example-data-info");
 
   await expect(attack).toHaveAccessibleName(/overwrite existing variable data/);
-  await info.hover();
-  await expect(page.getByRole("tooltip")).toContainText(
-    "overwrite existing variable data",
-  );
-  await expect(notation).toHaveValue("");
+  await expect(info).toBeVisible();
+  await expect(info).toContainText("overwrite existing variable data");
 
-  await info.click();
-  await expect(page.getByRole("tooltip")).toBeVisible();
-  await expect(page.getByRole("menu")).toBeVisible();
-  await expect(notation).toHaveValue("");
-
-  await attack.click({ position: { x: 8, y: 8 } });
+  await attack.click();
   await expect(notation).toHaveValue("d20+$bonus");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.getByRole("button", { name: "Variables", exact: true }).click();
@@ -913,7 +907,7 @@ test("variable examples warn and replace data before rolling", async ({
   expect(JSON.parse((await code.textContent())!).total).toBe(8);
 
   await examples.click();
-  await page.getByRole("menuitem", { name: /^Character attack/ }).click();
+  await page.getByRole("button", { name: /^Character attack/ }).click();
   await expect(variables).toHaveValue(
     JSON.stringify({ character: { attackBonus: 2 } }, null, 2),
   );
@@ -922,7 +916,7 @@ test("variable examples warn and replace data before rolling", async ({
   expect(second.total).toBe(second.result.left.value + 2);
 
   await examples.click();
-  await page.getByRole("menuitem", { name: /^Calculated quantity/ }).click();
+  await page.getByRole("button", { name: /^Calculated quantity/ }).click();
   const expected = { bonus: 3, character: { attackBonus: 2 } };
   await expect(variables).toHaveValue(JSON.stringify(expected, null, 2));
   await expect(code).toContainText(
@@ -931,7 +925,7 @@ test("variable examples warn and replace data before rolling", async ({
   expect(JSON.parse((await code.textContent())!).result.rolls).toHaveLength(5);
 
   await examples.click();
-  await page.getByRole("menuitem", { name: /^Basic roll/ }).click();
+  await page.getByRole("button", { name: /^Basic roll/ }).click();
   await expect(variables).toHaveValue(JSON.stringify(expected, null, 2));
   await expect(code).toContainText('"notation": "2d6+3"');
 
@@ -939,6 +933,201 @@ test("variable examples warn and replace data before rolling", async ({
   await expect(variables).toHaveValue(JSON.stringify(expected, null, 2));
   await expect(code).toContainText('"notation": "d6"');
   await expect(dataTab).toHaveAttribute("aria-selected", "true");
+});
+
+test("examples browser supports searching, keyboard tabs and focus", async ({
+  page,
+}) => {
+  await page.goto("/playground");
+  const trigger = page.getByRole("button", { name: "Examples", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Roll examples" });
+  await expect(trigger).toBeEnabled();
+  await trigger.press("Enter");
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByText("Roll examples", { exact: true }),
+  ).toBeFocused();
+  const notationTab = dialog.getByRole("tab", { name: "Notation" });
+  const gameTab = dialog.getByRole("tab", { name: "Game systems" });
+  const search = dialog.getByRole("searchbox", {
+    name: "Search notation examples",
+  });
+  await expect(notationTab).toHaveAttribute("aria-selected", "true");
+  await search.fill("advantage");
+  await expect(dialog.getByRole("status")).toHaveText("2 examples");
+  await expect(dialog.getByTestId("playground-example")).toHaveCount(2);
+  await search.fill("not-a-real-example");
+  await expect(dialog.getByRole("status")).toHaveText("0 examples");
+  await expect(dialog.getByText("No matching examples found.")).toBeVisible();
+
+  await notationTab.press("ArrowRight");
+  await expect(gameTab).toHaveAttribute("aria-selected", "true");
+  await expect(gameTab).toBeFocused();
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText([
+    "Curseborne",
+    "Cyberpunk RED",
+    "Dungeons & Dragons (4e)",
+    "Dungeons & Dragons (5e)",
+    "Exalted",
+    "Forbidden Lands",
+    "Mayfair Exponential Game System (MEGS)",
+    "Modiphius 2d20",
+    "Savage Worlds",
+    "Shadowrun (5e)",
+    "Storypath Ultra",
+    "Storytelling System",
+    "Traveller (Mongoose 2e)",
+    "Twilight Sword",
+    "Warhammer 40,000",
+    "World of Darkness (5th Edition)",
+  ]);
+  await expect(
+    dialog.getByRole("searchbox", { name: "Search games or rolls" }),
+  ).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await trigger.press("Enter");
+  await expect(gameTab).toHaveAttribute("aria-selected", "true");
+  await expect(dialog.getByRole("searchbox")).not.toBeFocused();
+  // Both forward and reverse tabbing must remain inside the modal.
+  for (const key of ["Tab", "Shift+Tab", "Shift+Tab", "Tab", "Tab", "Tab"]) {
+    await page.keyboard.press(key);
+    await expect
+      .poll(() =>
+        dialog.evaluate((node) => node.contains(document.activeElement)),
+      )
+      .toBe(true);
+  }
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(trigger).toBeFocused();
+  await page.reload();
+  await trigger.click();
+  await expect(gameTab).toHaveAttribute("aria-selected", "true");
+  const gameSearch = dialog.getByRole("searchbox", {
+    name: "Search games or rolls",
+  });
+  await gameSearch.fill("d&d");
+  await expect(dialog.getByRole("status")).toHaveText("3 examples");
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText([
+    "Dungeons & Dragons (4e)",
+    "Dungeons & Dragons (5e)",
+  ]);
+  await dialog
+    .getByRole("button", { name: /^Attack roll with advantage/ })
+    .press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("2d20kh1+5");
+
+  await trigger.click();
+  await gameSearch.fill("curseborne");
+  const gameHeadings = dialog.getByRole("heading", { level: 3 });
+  await expect(gameHeadings).toHaveText(["Curseborne", "Storypath Ultra"]);
+  await dialog.getByRole("button", { name: /^Initiative/ }).press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("(max(3 + 2, 1 + 2))d10>=8=10:2");
+
+  await trigger.click();
+  for (const game of [
+    "Star Trek Adventures",
+    "Dune",
+    "Achtung Cthulhu",
+    "Cohors Cthulhu",
+  ]) {
+    await gameSearch.fill(game);
+    await expect(dialog.getByRole("status")).toHaveText("1 example");
+    await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(
+      "Modiphius 2d20",
+    );
+  }
+  await dialog
+    .getByRole("button", { name: /^Skill check with a two-success threshold/ })
+    .press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("2d20<=12<=6:2");
+
+  await trigger.click();
+  await gameSearch.fill("twilight sword");
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(
+    "Twilight Sword",
+  );
+  await dialog.getByRole("button", { name: /^Ability check/ }).press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("1d12<=7cs=1cf=12");
+
+  await trigger.click();
+  for (const [query, system] of [
+    ["World Below", "Storypath Ultra"],
+    ["At the Gates", "Storypath Ultra"],
+    ["Monster Kingdoms", "Storypath Ultra"],
+    ["Exalted 3rd Edition", "Exalted"],
+    ["Exalted Essence", "Exalted"],
+    ["VTM", "World of Darkness (5th Edition)"],
+    ["HTR", "World of Darkness (5th Edition)"],
+    ["WTA", "World of Darkness (5th Edition)"],
+  ]) {
+    await gameSearch.fill(query);
+    await expect(gameHeadings).toHaveText(system);
+  }
+  await gameSearch.fill("Chronicles of Darkness");
+  await expect(gameHeadings).toHaveText("Storytelling System");
+});
+
+test("examples browser fits narrow and short viewports", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Examples", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Roll examples" });
+  for (const viewport of [
+    { width: 320, height: 640 },
+    { width: 740, height: 320 },
+    { width: 320, height: 260 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect
+      .poll(async () => {
+        const rect = await dialog.boundingBox();
+        return (
+          rect !== null &&
+          rect.x >= -1 &&
+          rect.y >= -1 &&
+          rect.x + rect.width <= viewport.width + 1 &&
+          rect.y + rect.height <= viewport.height + 1
+        );
+      })
+      .toBe(true);
+    await expect(
+      dialog.getByRole("button", { name: "Close", exact: true }),
+    ).toBeVisible();
+    await dialog.getByRole("searchbox").fill("conditional");
+    await expect(
+      dialog.getByRole("button", { name: /^Conditional roll/ }),
+    ).toBeVisible();
+  }
+  await dialog.getByRole("button", { name: /^Conditional roll/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("((2d6 + 4) > 10) ? (2d8) : (0)");
+
+  await page.getByRole("button", { name: "Examples", exact: true }).click();
+  await dialog.getByRole("tab", { name: "Game systems" }).click();
+  await dialog.getByRole("searchbox").fill("forbidden lands");
+  await dialog.getByRole("button", { name: /^D12 Artifact Die/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("1d12>=6>=8:2>=10:3>=12:4");
 });
 
 test("result tabs display and copy JSON and plain text", async ({ page }) => {

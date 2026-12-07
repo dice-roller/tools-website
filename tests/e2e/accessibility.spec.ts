@@ -508,9 +508,16 @@ for (const mode of ["light", "dark"] as const) {
       exact: true,
     });
     await examples.click();
-    await expect(page.getByRole("menu")).toBeVisible();
+    const examplesDialog = page.getByRole("dialog", {
+      name: "Roll examples",
+    });
+    await expect(examplesDialog).toBeVisible();
+    await audit(page);
+    await examplesDialog.getByRole("tab", { name: "Game systems" }).click();
     await audit(page);
     await page.keyboard.press("Escape");
+    await expect(examplesDialog).toBeHidden();
+    await expect(examples).toBeFocused();
     const configuration = page.getByRole("button", {
       name: "Configuration",
       exact: true,
