@@ -829,6 +829,7 @@ test("examples replace notation and immediately roll", async ({ page }) => {
   await page.goto("/playground");
   const notation = page.getByRole("textbox", { name: "Notation", exact: true });
   const examples = page.getByRole("button", { name: "Examples", exact: true });
+  const roll = page.getByRole("button", { name: "Roll dice", exact: true });
   const data = page.getByRole("tab", { name: "Data", exact: true });
   const text = page.getByRole("tab", { name: "Text", exact: true });
   const result = page
@@ -840,7 +841,7 @@ test("examples replace notation and immediately roll", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Roll examples" });
   await dialog.getByRole("button", { name: /^Basic roll/ }).press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(examples).toBeFocused();
+  await expect(roll).toBeFocused();
   await expect(notation).toHaveValue("2d6+3");
   await expect(data).toHaveAttribute("aria-selected", "true");
   await text.click();
@@ -861,6 +862,7 @@ test("examples replace notation and immediately roll", async ({ page }) => {
     const item = items.nth(index);
     const expected = await item.locator("code").innerText();
     await item.click();
+    await expect(roll).toBeFocused();
     await expect(notation).toHaveValue(expected);
     await expect(result).toContainText(`${expected}:`);
     await expect(text).toHaveAttribute("aria-selected", "true");
@@ -1018,7 +1020,9 @@ test("examples browser supports searching, keyboard tabs and focus", async ({
     .getByRole("button", { name: /^Attack roll with advantage/ })
     .press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Roll dice", exact: true }),
+  ).toBeFocused();
   await expect(
     page.getByRole("textbox", { name: "Notation", exact: true }),
   ).toHaveValue("2d20kh1+5");

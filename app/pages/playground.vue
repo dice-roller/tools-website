@@ -769,6 +769,16 @@ function performRoll(resumeEngine?: typeof roller.generator.engine) {
   }
 }
 
+const rollButton = useTemplateRef("rollButton");
+
+function focusRollButton(event: Event) {
+  const button = rollButton.value?.$el;
+  if (button instanceof HTMLButtonElement) {
+    event.preventDefault();
+    button.focus();
+  }
+}
+
 function rollNotation(notation: string, data?: RollInputData) {
   if (data !== undefined) {
     state.variables = JSON.stringify(data, null, 2);
@@ -904,6 +914,7 @@ const statistics = computed(() =>
                 />
               </UFormField>
               <UButton
+                ref="rollButton"
                 type="submit"
                 label="Roll dice"
                 icon="i-lucide-dices"
@@ -941,6 +952,7 @@ const statistics = computed(() =>
                 </UButton>
                 <PlaygroundExamples
                   @select="({ notation, data }) => rollNotation(notation, data)"
+                  @focus-roll="focusRollButton"
                 />
               </div>
             </div>
