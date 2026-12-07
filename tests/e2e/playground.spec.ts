@@ -908,7 +908,9 @@ test("variable examples warn and replace data before rolling", async ({
 
   const dataTab = page.getByRole("tab", { name: "Data", exact: true });
   await dataTab.click();
-  const code = page.getByRole("tabpanel", { name: "Data" }).locator("pre code");
+  const code = page
+    .getByRole("tabpanel", { name: "Data" })
+    .locator("pre code");
   await expect(page.getByText("No rolls yet", { exact: true })).toBeVisible();
   await roll.click();
   await expect(code).toContainText('"notation": "d20+$bonus"');
@@ -1155,7 +1157,7 @@ test("examples browser fits narrow and short viewports", async ({ page }) => {
 test("result tabs display and copy JSON and plain text", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator.clipboard, "write", {
-      value: async (items: ClipboardItem[ ]) => {
+      value: async (items: ClipboardItem[]) => {
         const blob = await items[0]!.getType("text/plain");
         sessionStorage.setItem("copied-code", await blob.text());
       },
@@ -2331,7 +2333,11 @@ test("playground preserves descriptions in text and exported results", async ({
     ["2d1/* Fire damage */", "Fire damage", "block"],
     ["2d1 // Fire damage", "Fire damage", "inline"],
     ["2d1// Fire damage", "Fire damage", "inline"],
-    [String.raw`2d1 "Fire \"and ice\" \\ path"`, 'Fire "and ice" \\ path', "block"],
+    [
+      String.raw`2d1 "Fire \"and ice\" \\ path"`,
+      'Fire "and ice" \\ path',
+      "block",
+    ],
   ] as const;
 
   for (const [expression, text, style] of cases) {
