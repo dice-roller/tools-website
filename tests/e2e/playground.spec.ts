@@ -549,6 +549,8 @@ test("history re-rolls restore the form and resume the original random sequence"
   const size = page.getByLabel("Dice size", { exact: true });
   await options.click();
   await size.fill("72");
+  await size.press("Tab");
+  await expect(size).toHaveAttribute("aria-valuenow", "72");
   await back.click();
   await expect(options).toBeFocused();
   await variables.fill("{}");
