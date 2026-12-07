@@ -14,9 +14,11 @@ import {
 
 const emit = defineEmits<{
   select: [example: PlaygroundExample];
+  focusRoll: [event: Event];
 }>();
 
 const open = ref(false);
+let focusRollOnClose = false;
 const activeTab = useLocalStorage("playground-examples-tab", "notation", {
   initOnMounted: true,
 });
@@ -66,7 +68,10 @@ watch(activeTab, () => {
   search.value = "";
 });
 watch(open, (isOpen) => {
-  if (isOpen) search.value = "";
+  if (isOpen) {
+    search.value = "";
+    focusRollOnClose = false;
+  }
 });
 
 function focusOnOpen(event: Event) {
@@ -75,8 +80,16 @@ function focusOnOpen(event: Event) {
   heading.value.focus({ preventScroll: true });
 }
 
+function focusOnClose(event: Event) {
+  if (focusRollOnClose) {
+    focusRollOnClose = false;
+    emit("focusRoll", event);
+  }
+}
+
 const modalContent = computed(() => ({
   onOpenAutoFocus: focusOnOpen,
+  onCloseAutoFocus: focusOnClose,
   // The visual viewport shrinks when a mobile keyboard opens, even when the
   // layout viewport does not. Keep the modal within the visible height.
   style:
@@ -86,6 +99,7 @@ const modalContent = computed(() => ({
 }));
 
 function selectExample(example: PlaygroundExample) {
+  focusRollOnClose = true;
   open.value = false;
   emit("select", example);
 }
@@ -95,7 +109,7 @@ function selectExample(example: PlaygroundExample) {
   <UModal
     v-model:open="open"
     title="Roll examples"
-    description="Choose an example to roll it in the playground."
+    description="Choose an example to load its notation. Use Roll dice when you’re ready."
     :fullscreen="fullscreen"
     :content="modalContent"
     :ui="{

@@ -769,12 +769,26 @@ function performRoll(resumeEngine?: typeof roller.generator.engine) {
   }
 }
 
-function rollNotation(notation: string, data?: RollInputData) {
+const rollButton = useTemplateRef("rollButton");
+
+function focusRollButton(event: Event) {
+  const button = rollButton.value?.$el;
+  if (button instanceof HTMLButtonElement) {
+    event.preventDefault();
+    button.focus();
+  }
+}
+
+function loadNotation(notation: string, data?: RollInputData) {
   if (data !== undefined) {
     state.variables = JSON.stringify(data, null, 2);
   }
 
   state.notation = notation;
+}
+
+function rollQuickDie(notation: string) {
+  loadNotation(notation);
   onSubmit();
 }
 
@@ -904,6 +918,7 @@ const statistics = computed(() =>
                 />
               </UFormField>
               <UButton
+                ref="rollButton"
                 type="submit"
                 label="Roll dice"
                 icon="i-lucide-dices"
@@ -921,7 +936,7 @@ const statistics = computed(() =>
                   type="button"
                   color="neutral"
                   variant="outline"
-                  @click="rollNotation(die.notation)"
+                  @click="rollQuickDie(die.notation)"
                 >
                   <template v-if="die.label === 'D10'" #leading>
                     <svg
@@ -940,7 +955,8 @@ const statistics = computed(() =>
                   </template>
                 </UButton>
                 <PlaygroundExamples
-                  @select="({ notation, data }) => rollNotation(notation, data)"
+                  @select="({ notation, data }) => loadNotation(notation, data)"
+                  @focus-roll="focusRollButton"
                 />
               </div>
             </div>

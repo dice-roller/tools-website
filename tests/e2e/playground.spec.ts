@@ -824,15 +824,20 @@ test("quick dice replace notation and roll without switching tabs", async ({
   }
 });
 
-test("examples replace notation and immediately roll", async ({ page }) => {
+test("examples load notation and wait for Roll dice", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/playground");
   const notation = page.getByRole("textbox", { name: "Notation", exact: true });
   const examples = page.getByRole("button", { name: "Examples", exact: true });
+  const roll = page.getByRole("button", { name: "Roll dice", exact: true });
   const data = page.getByRole("tab", { name: "Data", exact: true });
   const text = page.getByRole("tab", { name: "Text", exact: true });
   const result = page
     .getByRole("tabpanel", { name: "Text" })
+    .getByRole("status");
+
+  const historyCount = page
+    .getByRole("region", { name: "Roll history" })
     .getByRole("status");
 
   await data.click();
@@ -840,9 +845,13 @@ test("examples replace notation and immediately roll", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Roll examples" });
   await dialog.getByRole("button", { name: /^Basic roll/ }).press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(examples).toBeFocused();
+  await expect(roll).toBeFocused();
   await expect(notation).toHaveValue("2d6+3");
   await expect(data).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("No rolls yet", { exact: true })).toBeVisible();
+  await expect(historyCount).toHaveText("0 rolls");
+  await page.keyboard.press("Enter");
+  await expect(historyCount).toHaveText("1 roll");
   await text.click();
   await expect(result).toHaveText(/^2d6\+3:/);
 
@@ -861,7 +870,9 @@ test("examples replace notation and immediately roll", async ({ page }) => {
     const item = items.nth(index);
     const expected = await item.locator("code").innerText();
     await item.click();
+    await expect(roll).toBeFocused();
     await expect(notation).toHaveValue(expected);
+    await page.keyboard.press("Enter");
     await expect(result).toContainText(`${expected}:`);
     await expect(text).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("alert")).toHaveCount(0);
@@ -873,6 +884,7 @@ test("variable examples warn and replace data before rolling", async ({
 }) => {
   await page.goto("/playground");
   const notation = page.getByRole("textbox", { name: "Notation", exact: true });
+  const roll = page.getByRole("button", { name: "Roll dice", exact: true });
   const examples = page.getByRole("button", { name: "Examples", exact: true });
   await expect(notation).toHaveValue("");
   await examples.click();
@@ -896,6 +908,8 @@ test("variable examples warn and replace data before rolling", async ({
   const dataTab = page.getByRole("tab", { name: "Data", exact: true });
   await dataTab.click();
   const code = page.getByRole("tabpanel", { name: "Data" }).locator("pre code");
+  await expect(page.getByText("No rolls yet", { exact: true })).toBeVisible();
+  await roll.click();
   await expect(code).toContainText('"notation": "d20+$bonus"');
   const first = JSON.parse((await code.textContent())!);
   expect(first.total).toBe(first.result.left.value + 3);
@@ -911,6 +925,8 @@ test("variable examples warn and replace data before rolling", async ({
   await expect(variables).toHaveValue(
     JSON.stringify({ character: { attackBonus: 2 } }, null, 2),
   );
+  await expect(code).toContainText('"notation": "$bonus+1"');
+  await roll.click();
   await expect(code).toContainText('"notation": "d20+$character.attackBonus"');
   const second = JSON.parse((await code.textContent())!);
   expect(second.total).toBe(second.result.left.value + 2);
@@ -919,6 +935,7 @@ test("variable examples warn and replace data before rolling", async ({
   await page.getByRole("button", { name: /^Calculated quantity/ }).click();
   const expected = { bonus: 3, character: { attackBonus: 2 } };
   await expect(variables).toHaveValue(JSON.stringify(expected, null, 2));
+  await roll.click();
   await expect(code).toContainText(
     '"notation": "(max($bonus+$character.attackBonus, 4))d10"',
   );
@@ -927,6 +944,7 @@ test("variable examples warn and replace data before rolling", async ({
   await examples.click();
   await page.getByRole("button", { name: /^Basic roll/ }).click();
   await expect(variables).toHaveValue(JSON.stringify(expected, null, 2));
+  await roll.click();
   await expect(code).toContainText('"notation": "2d6+3"');
 
   await page.getByRole("button", { name: "D6", exact: true }).click();
@@ -1018,10 +1036,13 @@ test("examples browser supports searching, keyboard tabs and focus", async ({
     .getByRole("button", { name: /^Attack roll with advantage/ })
     .press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Roll dice", exact: true }),
+  ).toBeFocused();
   await expect(
     page.getByRole("textbox", { name: "Notation", exact: true }),
   ).toHaveValue("2d20kh1+5");
+  await expect(page.getByText("No rolls yet", { exact: true })).toBeVisible();
 
   await trigger.click();
   await gameSearch.fill("curseborne");
