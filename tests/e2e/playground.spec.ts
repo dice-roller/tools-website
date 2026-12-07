@@ -908,9 +908,7 @@ test("variable examples warn and replace data before rolling", async ({
 
   const dataTab = page.getByRole("tab", { name: "Data", exact: true });
   await dataTab.click();
-  const code = page
-    .getByRole("tabpanel", { name: "Data" })
-    .locator("pre code");
+  const code = page.getByRole("tabpanel", { name: "Data" }).locator("pre code");
   await expect(page.getByText("No rolls yet", { exact: true })).toBeVisible();
   await roll.click();
   await expect(code).toContainText('"notation": "d20+$bonus"');
