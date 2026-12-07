@@ -2316,9 +2316,7 @@ test("SVG map expansion updates stored results, code and share links", async ({
     .toEqual(stored);
 });
 
-test("playground preserves descriptions in text and exported results", async ({
-  page,
-}) => {
+test("playground preserves roll descriptions", async ({ page }) => {
   await page.goto("/playground");
   const notation = page.getByLabel("Notation", { exact: true });
   const roll = page.getByRole("button", { name: "Roll dice", exact: true });
@@ -2333,11 +2331,7 @@ test("playground preserves descriptions in text and exported results", async ({
     ["2d1/* Fire damage */", "Fire damage", "block"],
     ["2d1 // Fire damage", "Fire damage", "inline"],
     ["2d1// Fire damage", "Fire damage", "inline"],
-    [
-      String.raw`2d1 "Fire \"and ice\" \\ path"`,
-      'Fire "and ice" \\ path',
-      "block",
-    ],
+    [String.raw`2d1 "\"ice\" \\"`, '"ice" \\', "block"],
   ] as const;
 
   for (const [expression, text, style] of cases) {
@@ -2355,9 +2349,7 @@ test("playground preserves descriptions in text and exported results", async ({
   }
 });
 
-test("legacy notation in a shared link reports an error without losing the input", async ({
-  page,
-}) => {
+test("legacy share links retain invalid notation", async ({ page }) => {
   const expression = "2d1 [Fire damage]";
   const encoded = await encode({ notation: expression });
   await page.goto("/playground#play=" + encoded);
