@@ -153,13 +153,13 @@ const notationError = ref("");
 const variablesError = ref("");
 const seedError = ref("");
 const limitKeys = ["maxQty", "maxIterations", "maxGeneratedRolls"] as const;
-const limitErrors = reactive<Record<keyof RollLimits, string>>({
+const limitErrors = ref<Record<keyof RollLimits, string>>({
   maxQty: "",
   maxIterations: "",
   maxGeneratedRolls: "",
 });
 const hasLimitErrors = computed(() =>
-  limitKeys.some((key) => Boolean(limitErrors[key])),
+  limitKeys.some((key) => Boolean(limitErrors.value[key])),
 );
 const notationFieldError = computed(
   () =>
@@ -308,9 +308,12 @@ const dataResult = computed(() => {
   }
 });
 
+type PresenterName = keyof typeof presenterDefinitions;
+const presenterItems = Object.keys(presenterDefinitions) as PresenterName[];
+
 function defaultConfiguration() {
   return {
-    presenter: "Text" as keyof typeof presenterDefinitions,
+    presenter: "Text" as PresenterName,
     textOptions: defaultTextOptions(),
     svgOptions: { ...svgDefaults },
     engine: defaultEngine,
@@ -322,7 +325,7 @@ function defaultConfiguration() {
   };
 }
 
-const state = reactive({
+const state = ref({
   notation: "",
   ...defaultConfiguration(),
 });
@@ -336,7 +339,7 @@ function snapshotRollSettings() {
     maxQty,
     maxIterations,
     maxGeneratedRolls,
-  } = state;
+  } = state.value;
   return {
     notation,
     engine,
@@ -369,7 +372,7 @@ async function prepareShare() {
     const latest = latestRoll.value;
     shareUrl.value = await encodePlaygroundUrl(window.location.href, {
       settings: {
-        ...state,
+        ...state.value,
         tab: activeTab.value,
         dataFormat: dataFormat.value,
       },
@@ -433,7 +436,7 @@ function restorePlayground(snapshot: PlaygroundSnapshot) {
     };
   });
 
-  Object.assign(state, configuration);
+  Object.assign(state.value, configuration);
   activeTab.value = tab;
   dataFormat.value = format;
   roller.history.clear();
@@ -455,30 +458,32 @@ function rerollFromHistory(roll: (typeof historyRolls.value)[number]) {
   const original = historySettings.get(roll);
   if (!original) return;
 
-  Object.assign(state, original.form);
+  Object.assign(state.value, original.form);
   performRoll(original.engine);
 }
 
 function resetConfiguration() {
-  Object.assign(state, defaultConfiguration());
+  Object.assign(state.value, defaultConfiguration());
   // Apply the reset engine and limits on the next roll, preserving history.
   resetEngine = true;
   notationError.value = "";
   variablesError.value = "";
   seedError.value = "";
-  for (const key of limitKeys) limitErrors[key] = "";
+  for (const key of limitKeys) limitErrors.value[key] = "";
   revealConfiguration();
 }
 
 const textPresenter = computed(
-  () => new presenters.TextPresenter(state.textOptions),
+  () => new presenters.TextPresenter(state.value.textOptions),
 );
-const svgPresenter = computed(() => new SvgPresenter(state.svgOptions));
+const svgPresenter = computed(() => new SvgPresenter(state.value.svgOptions));
 const textResult = computed(
   () => displayedRoll.value?.present(textPresenter.value) ?? "",
 );
 
-const selectedPresenter = computed(() => presenterDefinitions[state.presenter]);
+const selectedPresenter = computed(
+  () => presenterDefinitions[state.value.presenter],
+);
 const presenterGuideUrl = computed(
   () =>
     new URL(
@@ -488,14 +493,14 @@ const presenterGuideUrl = computed(
 );
 
 function updatePresenterOptions(values: Record<string, unknown>) {
-  Object.assign(state[selectedPresenter.value.stateKey], values);
+  Object.assign(state.value[selectedPresenter.value.stateKey], values);
 }
 
 function resetPresenterOptions() {
-  if (state.presenter === "SVG") {
-    state.svgOptions = { ...svgDefaults };
+  if (state.value.presenter === "SVG") {
+    state.value.svgOptions = { ...svgDefaults };
   } else {
-    state.textOptions = defaultTextOptions();
+    state.value.textOptions = defaultTextOptions();
   }
 }
 
@@ -503,7 +508,7 @@ function resetPresenterOptions() {
 // an explicit seed when unsupported; a successful probe never draws dice.
 const seedSupported = computed(() => {
   try {
-    engineRegistry.create(state.engine, 0);
+    engineRegistry.create(state.value.engine, 0);
     return true;
   } catch {
     return false;
@@ -511,7 +516,7 @@ const seedSupported = computed(() => {
 });
 
 watch(
-  () => state.engine,
+  () => state.value.engine,
   () => {
     resetEngine = true;
     seedError.value = "";
@@ -520,7 +525,7 @@ watch(
   { flush: "sync" },
 );
 watch(
-  () => state.seed,
+  () => state.value.seed,
   () => {
     seedError.value = "";
   },
@@ -528,12 +533,12 @@ watch(
 );
 
 function generateSeed() {
-  state.seed = String((Math.random() * 0x1_0000_0000) | 0);
+  state.value.seed = String((Math.random() * 0x1_0000_0000) | 0);
   resetEngine = true;
 }
 
 function ensureSeed() {
-  if (seedSupported.value && state.seed.trim() === "") {
+  if (seedSupported.value && state.value.seed.trim() === "") {
     generateSeed();
   }
 }
@@ -550,7 +555,7 @@ const visualResult = computed(() => {
   try {
     return {
       output:
-        state.presenter === "SVG"
+        state.value.presenter === "SVG"
           ? displayedRoll.value.present(svgPresenter.value)
           : textResult.value,
       error: "",
@@ -567,7 +572,7 @@ const visualResult = computed(() => {
 });
 
 watch(
-  () => state.notation,
+  () => state.value.notation,
   () => {
     notationError.value = "";
   },
@@ -575,7 +580,7 @@ watch(
 );
 
 watch(
-  () => state.variables,
+  () => state.value.variables,
   () => {
     variablesError.value = "";
   },
@@ -584,15 +589,15 @@ watch(
 
 for (const key of limitKeys) {
   watch(
-    () => state[key],
+    () => state.value[key],
     () => {
-      limitErrors[key] = "";
+      limitErrors.value[key] = "";
     },
     { flush: "sync" },
   );
 }
 
-function readVariableData(variables = state.variables): RollInputData {
+function readVariableData(variables = state.value.variables): RollInputData {
   const parsed: unknown = variables.trim() ? JSON.parse(variables) : {};
 
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
@@ -607,11 +612,11 @@ const codeResult = computed(() => {
   try {
     const original =
       previewRoll.value && historySettings.get(previewRoll.value);
-    const form = original?.form ?? state;
+    const form = original?.form ?? state.value;
     const seed = original
       ? original.seed
-      : seedSupported.value && state.seed.trim()
-        ? Number(state.seed)
+      : seedSupported.value && state.value.seed.trim()
+        ? Number(state.value.seed)
         : undefined;
     if (
       seed !== undefined &&
@@ -642,10 +647,12 @@ const codeResult = computed(() => {
         limits,
         defaultLimits,
         data: readVariableData(form.variables),
-        presenter: state.presenter,
-        presenterOptions: state[selectedPresenter.value.stateKey],
+        presenter: state.value.presenter,
+        presenterOptions: state.value[selectedPresenter.value.stateKey],
         presenterDefaults:
-          state.presenter === "SVG" ? { ...svgDefaults } : defaultTextOptions(),
+          state.value.presenter === "SVG"
+            ? { ...svgDefaults }
+            : defaultTextOptions(),
       }),
       error: "",
     };
@@ -673,7 +680,7 @@ function performRoll(resumeEngine?: typeof roller.generator.engine) {
   seedError.value = "";
 
   ensureSeed();
-  const seed = seedSupported.value ? Number(state.seed) : undefined;
+  const seed = seedSupported.value ? Number(state.value.seed) : undefined;
   if (
     seed !== undefined &&
     (!Number.isInteger(seed) || seed < -2147483648 || seed > 2147483647)
@@ -685,13 +692,13 @@ function performRoll(resumeEngine?: typeof roller.generator.engine) {
   }
 
   const limits: RollLimits = {
-    maxQty: Number(state.maxQty),
-    maxIterations: Number(state.maxIterations),
-    maxGeneratedRolls: Number(state.maxGeneratedRolls),
+    maxQty: Number(state.value.maxQty),
+    maxIterations: Number(state.value.maxIterations),
+    maxGeneratedRolls: Number(state.value.maxGeneratedRolls),
   };
 
   for (const key of limitKeys) {
-    limitErrors[key] =
+    limitErrors.value[key] =
       Number.isSafeInteger(limits[key]) && limits[key] > 0
         ? ""
         : "Enter a positive whole number no greater than 9,007,199,254,740,991.";
@@ -728,7 +735,9 @@ function performRoll(resumeEngine?: typeof roller.generator.engine) {
     // the sequence only when the engine or seed changes or is reset.
     const engineChanged = resumeEngine
       ? resumeEngine !== roller.generator.engine
-      : resetEngine || state.engine !== activeEngine || seed !== activeSeed;
+      : resetEngine ||
+        state.value.engine !== activeEngine ||
+        seed !== activeSeed;
     if (
       engineChanged ||
       limitKeys.some((key) => roller.limits[key] !== limits[key])
@@ -739,7 +748,7 @@ function performRoll(resumeEngine?: typeof roller.generator.engine) {
         engine:
           resumeEngine ??
           (engineChanged
-            ? { name: state.engine, seed }
+            ? { name: state.value.engine, seed }
             : roller.generator.engine),
       });
       for (const roll of roller.history) {
@@ -747,12 +756,12 @@ function performRoll(resumeEngine?: typeof roller.generator.engine) {
       }
       roller = nextRoller;
     }
-    activeEngine = state.engine;
+    activeEngine = state.value.engine;
     activeSeed = seed;
     resetEngine = false;
 
     // Roller records each successful roll in its own history.
-    const roll = roller.roll(state.notation, { data });
+    const roll = roller.roll(state.value.notation, { data });
     historySettings.set(roll, {
       id: nextHistoryRollId++,
       seed,
@@ -781,10 +790,10 @@ function focusRollButton(event: Event) {
 
 function loadNotation(notation: string, data?: RollInputData) {
   if (data !== undefined) {
-    state.variables = JSON.stringify(data, null, 2);
+    state.value.variables = JSON.stringify(data, null, 2);
   }
 
-  state.notation = notation;
+  state.value.notation = notation;
 }
 
 function rollQuickDie(notation: string) {
@@ -1027,11 +1036,7 @@ const statistics = computed(() =>
                     </template>
                     <USelectMenu
                       v-model="state.presenter"
-                      :items="
-                        Object.keys(
-                          presenterDefinitions,
-                        ) as (keyof typeof presenterDefinitions)[]
-                      "
+                      :items="presenterItems"
                       :search-input="false"
                       icon="i-lucide-palette"
                       size="lg"
