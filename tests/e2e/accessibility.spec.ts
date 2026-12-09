@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { legacyExample } from "../../app/data/converter-example";
+import { loadLegacyExample } from "./helpers/converter";
 
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -222,7 +223,15 @@ for (const mode of ["light", "dark"] as const) {
       await expect(form.getByRole("alert")).toContainText("Conversion failed");
       await audit(page);
 
-      await page.getByRole("button", { name: "Load example" }).click();
+      const exampleButton = page.getByRole("button", { name: "Load example" });
+      await exampleButton.press("Enter");
+      await expect(
+        page.getByRole("menuitem", { name: "Matching targets (v6)" }),
+      ).toBeVisible();
+      await audit(page);
+      await page.keyboard.press("Escape");
+      await expect(exampleButton).toBeFocused();
+      await loadLegacyExample(page);
       await submit.click();
       await expect(
         form.getByRole("status", { name: "Conversion status" }),

@@ -39,6 +39,12 @@ export const notationExamples: PlaygroundExampleGroup[] = [
       { label: "Unique dice", notation: "5d6u" },
       { label: "Success counting", notation: "6d10>=8" },
       { label: "Weighted targets", notation: "6d10>=8=10:2" },
+      {
+        label: "Matching triples",
+        notation: "6d6>=4#3",
+        description:
+          "Each complete group of three identical 4s, 5s, or 6s counts as three successes.",
+      },
       { label: "Mapped dice", notation: "2d6map($$value+d8)" },
       {
         label: "Conditional map",
@@ -346,8 +352,13 @@ export const gameExamples: PlaygroundExampleGroup[] = [
       {
         label: "Basic success pool",
         notation: "6d10>=6",
+        description: "Count each die of 6 or higher as one success.",
+      },
+      {
+        label: "Hunter: The Reckoning success pool",
+        notation: "4d10>=6=10:2#2",
         description:
-          "Count each regular die of 6 or higher as one success. Add two more successes manually for each complete pair of 10s.",
+          "Each complete pair of 10s counts as four successes. Other dice of 6 or higher count as one success each.",
       },
     ],
   },

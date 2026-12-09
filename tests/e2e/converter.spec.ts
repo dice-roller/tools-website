@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { Roll } from "@dice-roller/rpg-dice-roller";
-import { legacyExample } from "../../app/data/converter-example";
+import {
+  legacyExample,
+  matchingTargetsExample,
+} from "../../app/data/converter-example";
+import { loadLegacyExample } from "./helpers/converter";
 
 async function selectOption(page: Page, field: string, option: string) {
   await page.getByLabel(field, { exact: true }).click();
@@ -12,7 +16,7 @@ async function selectOption(page: Page, field: string, option: string) {
 
 test("converts a legacy export and downloads the result", async ({ page }) => {
   await page.goto("/converter");
-  await page.getByRole("button", { name: "Load example" }).click();
+  await loadLegacyExample(page);
   const input = page.getByRole("textbox", { name: "Data to convert" });
   await expect(input).toHaveValue(JSON.stringify(legacyExample, null, 2));
   await page.getByRole("button", { name: "Convert data" }).click();
@@ -85,6 +89,58 @@ test("converts and preserves unavailable v6 statistics", async ({ page }) => {
   expect(JSON.parse(await output.inputValue())).toEqual(concise);
 });
 
+test("preserves matching sets when converting the v6 example to concise and back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/converter");
+  const examples = page.getByRole("button", { name: "Load example" });
+  const input = page.getByRole("textbox", { name: "Data to convert" });
+  const output = page.getByRole("textbox", { name: "Converted data" });
+  const submit = page.getByRole("button", { name: "Convert data" });
+  await examples.press("Enter");
+  await page
+    .getByRole("menuitem", { name: "Matching targets (v6)" })
+    .press("Enter");
+  await expect(input).toHaveValue(
+    JSON.stringify(matchingTargetsExample, null, 2),
+  );
+  await expect(page.getByText("Detected: Schema 1 (v6)")).toBeVisible();
+
+  await selectOption(page, "Output format", "Concise");
+  await submit.click();
+  await expect(output).toBeVisible();
+  const concise = JSON.parse(await output.inputValue());
+  const matchedDie = {
+    value: 10,
+    calculationValue: 2,
+    flags: ["target-success"],
+    matchingSets: [{ modifierIndex: 0, setIndex: 0, ruleIndex: 1, value: 10 }],
+  };
+  expect(concise).toEqual({
+    notation: "4d10>=6=10:2#2",
+    rolls: [
+      [
+        { value: 2, calculationValue: 0 },
+        { value: 7, calculationValue: 1, flags: ["target-success"] },
+        matchedDie,
+        matchedDie,
+      ],
+    ],
+  });
+
+  await input.fill(JSON.stringify(concise));
+  await selectOption(page, "Output format", "Full");
+  await selectOption(page, "Encoding", "Base64");
+  await submit.click();
+  await expect(output).toBeVisible();
+  expect(
+    JSON.parse(
+      Buffer.from(await output.inputValue(), "base64").toString("utf8"),
+    ),
+  ).toEqual(matchingTargetsExample);
+});
+
 test("validates input and recovers from conversion errors", async ({
   page,
 }) => {
@@ -99,7 +155,7 @@ test("validates input and recovers from conversion errors", async ({
   await submit.click();
   await expect(page.getByRole("alert")).toContainText("Conversion failed");
 
-  await page.getByRole("button", { name: "Load example" }).click();
+  await loadLegacyExample(page);
   await selectOption(page, "Input encoding", "Base64");
   await submit.click();
   await expect(
@@ -157,7 +213,7 @@ for (const width of [1280, 375]) {
   test(`converter output keeps its size at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/converter");
-    await page.getByRole("button", { name: "Load example" }).click();
+    await loadLegacyExample(page);
     const card = page.getByRole("region", { name: "Output", exact: true });
     const empty = card.locator('[data-slot="root"]').filter({
       has: page.getByText("Your converted data will appear here."),
@@ -247,7 +303,7 @@ test("detects the source and restricts targets and history formats", async ({
   const input = page.getByRole("textbox", { name: "Data to convert" });
   const target = page.getByLabel("Target version", { exact: true });
   const format = page.getByLabel("Output format", { exact: true });
-  await page.getByRole("button", { name: "Load example" }).click();
+  await loadLegacyExample(page);
   await expect(page.getByText("Detected: Legacy (v5)")).toBeVisible();
   await selectOption(page, "Target version", "Legacy (v5)");
 
@@ -349,7 +405,7 @@ test("mobile conversion feedback is visible and links to the output", async ({
   await submit.click();
   await expect(page.getByRole("alert")).toBeInViewport();
 
-  await page.getByRole("button", { name: "Load example" }).click();
+  await loadLegacyExample(page);
   await submit.click();
   const status = page.getByRole("status", { name: "Conversion status" });
   await expect(status).toContainText("Conversion complete.");
@@ -373,7 +429,7 @@ test("a clipboard failure leaves the output available for manual copying", async
     });
   });
   await page.goto("/converter");
-  await page.getByRole("button", { name: "Load example" }).click();
+  await loadLegacyExample(page);
   await page.getByRole("button", { name: "Convert data" }).click();
   await page.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(page.getByText(/Could not copy automatically/)).toBeVisible();
@@ -389,7 +445,7 @@ test("success feedback shares one location and expires without clearing output",
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/converter");
   await page.clock.install();
-  await page.getByRole("button", { name: "Load example" }).click();
+  await loadLegacyExample(page);
   await page.getByRole("button", { name: "Convert data" }).click();
   const status = page.getByRole("status", { name: "Conversion status" });
   const output = page.getByRole("textbox", { name: "Converted data" });
@@ -454,7 +510,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
   }) => {
     await page.emulateMedia({ reducedMotion });
     await page.goto("/converter");
-    await page.getByRole("button", { name: "Load example" }).click();
+    await loadLegacyExample(page);
     const card = page.getByRole("region", { name: "Input", exact: true });
     const status = page.getByRole("status", { name: "Conversion status" });
     const cardTop = () =>

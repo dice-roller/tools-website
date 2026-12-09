@@ -7,12 +7,14 @@ import {
 } from "../../app/data/playground-examples.ts";
 
 const examples = new Map(
-  gameExamples.flatMap((group) =>
+  [...gameExamples, ...notationExamples].flatMap((group) =>
     group.examples.map((example) => [example.label, example] as const),
   ),
 );
 
 const cases = [
+  { label: "Matching triples", faces: [4, 5, 4, 6, 4, 5], total: 3 },
+  { label: "Matching triples", faces: [4, 4, 5, 5, 6, 6], total: 0 },
   {
     label: "Skill check with a two-success threshold",
     faces: [1, 6],
@@ -52,6 +54,21 @@ const cases = [
     total: 5,
   },
   { label: "Basic success pool", faces: [1, 5, 6, 7, 10, 10], total: 4 },
+  {
+    label: "Hunter: The Reckoning success pool",
+    faces: [2, 7, 10, 10],
+    total: 5,
+  },
+  {
+    label: "Hunter: The Reckoning success pool",
+    faces: [2, 3, 7, 10],
+    total: 2,
+  },
+  {
+    label: "Hunter: The Reckoning success pool",
+    faces: [10, 10, 10, 10],
+    total: 8,
+  },
   { label: "Exploding doubles", faces: [1, 1], total: 2 },
   { label: "Exploding doubles", faces: [2, 3], total: 5 },
   { label: "Exploding doubles", faces: [4, 4, 1, 1], total: 10 },
