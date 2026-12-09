@@ -22,6 +22,7 @@ import {
   breakpointsTailwind,
   createReusableTemplate,
   useBreakpoints,
+  useEventListener,
 } from "@vueuse/core";
 import { useAssetUrl } from "~/composables/useAssetUrl.ts";
 
@@ -569,6 +570,31 @@ const visualResult = computed(() => {
           : "An unexpected error occurred.",
     };
   }
+});
+
+const svgResult = useTemplateRef<HTMLDivElement>("svgResult");
+let tappedMatch: Element | null = null;
+
+useEventListener("click", (event) => {
+  const isTouch =
+    event instanceof PointerEvent && event.pointerType
+      ? event.pointerType === "touch"
+      : matchMedia("(hover: none)").matches;
+  const item =
+    isTouch &&
+    event.target instanceof Element &&
+    svgResult.value?.contains(event.target)
+      ? event.target.closest("[data-matching-links]")
+      : null;
+  const isSameSet =
+    item !== null &&
+    svgResult.value?.contains(tappedMatch) &&
+    tappedMatch?.getAttribute("data-matching-links") ===
+      item.getAttribute("data-matching-links");
+
+  tappedMatch?.removeAttribute("data-matching-active");
+  tappedMatch = isSameSet ? null : item;
+  tappedMatch?.setAttribute("data-matching-active", "");
 });
 
 watch(
@@ -1488,7 +1514,9 @@ const statistics = computed(() =>
                   </div>
                 </template>
 
+                <!-- Mount fresh tab and panel IDs once the shared result is restored. -->
                 <UTabs
+                  :key="formReady ? 'ready' : 'loading'"
                   v-model="activeTab"
                   :items="tabs"
                   variant="link"
@@ -1556,6 +1584,7 @@ const statistics = computed(() =>
                       <!-- eslint-disable vue/no-v-html -->
                       <div
                         v-else-if="state.presenter === 'SVG'"
+                        ref="svgResult"
                         class="mt-4 min-w-0 overflow-x-auto [&>svg]:block [&>svg]:max-w-none"
                         role="region"
                         aria-label="Visual roll result"

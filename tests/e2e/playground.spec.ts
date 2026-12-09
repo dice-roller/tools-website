@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   EngineRegistry,
@@ -10,6 +11,10 @@ import {
 import { SvgPresenter } from "@dice-roller/svg-presenter";
 import { encode } from "@dice-roller/playground-share";
 import { notationExamples } from "../../app/data/playground-examples";
+import {
+  defaultShareSettings,
+  encodePlaygroundUrl,
+} from "../../app/utils/playground-share";
 
 // Nuxt UI's select menu restores focus as its closing animation completes.
 // Wait for the portalled listbox to unmount before editing another field.
@@ -864,8 +869,26 @@ test("examples load notation and wait for Roll dice", async ({ page }) => {
   const items = dialog.getByTestId("playground-example").filter({
     hasNot: page.getByTestId("example-data-info"),
   });
-  await expect(items).toHaveCount(21);
+  await expect(items).toHaveCount(22);
   await expect(dialog.getByTestId("example-data-info")).toHaveCount(3);
+});
+
+test("Hunter matching targets are available in the game examples", async ({
+  page,
+}) => {
+  await page.goto("/playground");
+  await page.getByRole("button", { name: "Examples", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Roll examples" });
+  await dialog.getByRole("tab", { name: "Game systems" }).click();
+  await dialog
+    .getByRole("searchbox", { name: "Search games or rolls" })
+    .fill("Hunter");
+  await dialog
+    .getByRole("button", { name: /^Hunter: The Reckoning success pool/ })
+    .click();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("4d10>=6=10:2#2");
 });
 
 for (const group of notationExamples) {
@@ -1443,6 +1466,93 @@ test("code tab generates executable examples from the current configuration", as
   await expect(
     page.getByRole("tabpanel", { name: "Visual" }).getByText("No rolls yet"),
   ).toBeVisible();
+});
+
+async function openMatchingTargetsExample(page: Page, baseURL: string) {
+  const faces = [2, 7, 10, 10][Symbol.iterator]();
+  const roll = new Roller({
+    drawDie: { drawMode: "sync", callback: () => faces.next().value! },
+  }).roll("4d10>=6=10:2#2");
+  const settings = {
+    ...defaultShareSettings(),
+    notation: roll.notation,
+    presenter: "SVG",
+  };
+  settings.svgOptions.size = 48;
+  await page.goto(
+    await encodePlaygroundUrl(new URL("/playground/", baseURL).href, {
+      settings,
+      history: [{ roll, data: {}, settings }],
+    }),
+  );
+  return page.getByRole("region", { name: "Visual roll result" });
+}
+
+// Aim at the uncovered edge of the SVG hit area beside the die artwork.
+const matchingHitAreaPoint = { position: { x: 3, y: 3 } };
+
+test("SVG highlights matching targets on hover and keyboard focus after restoring a shared roll", async ({
+  page,
+  baseURL,
+  browserName,
+}) => {
+  const svg = await openMatchingTargetsExample(page, baseURL!);
+  const matches = svg.locator("[data-matching-links]");
+  const peerOutline = matches.nth(1).locator(".matching-set-outline");
+  await expect(matches).toHaveCount(2);
+  await expect(svg.getByText("Set A", { exact: true })).toHaveCount(2);
+  await expect(matches.first().locator(":scope > title")).toHaveText(
+    "d10: 10; contribution 2; target-success; matching set A",
+  );
+  await expect(peerOutline).toHaveCSS("stroke-opacity", "0");
+  await matches
+    .first()
+    .locator(':scope > rect[pointer-events="all"]')
+    .hover(matchingHitAreaPoint);
+  await expect(peerOutline).toHaveCSS("stroke-opacity", "1");
+  await expect(peerOutline).toHaveCSS("stroke-dasharray", "4px, 3px");
+  const tab = page.getByRole("tab", { name: "Visual", exact: true });
+  const panel = page.getByRole("tabpanel", { name: "Visual", exact: true });
+  await expect(tab).toHaveAttribute(
+    "aria-controls",
+    (await panel.getAttribute("id"))!,
+  );
+  await tab.hover();
+  await expect(peerOutline).toHaveCSS("stroke-opacity", "0");
+  await svg.focus();
+  await page.keyboard.press("Tab");
+  await expect(matches.first()).toBeFocused();
+  await expect(peerOutline).toHaveCSS("stroke-opacity", "1");
+  if (browserName === "chromium") {
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(violations).toEqual([]);
+  }
+});
+
+test.describe("SVG matching targets on touch screens", () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 812 } });
+
+  test("tapping a matching result toggles the set highlight", async ({
+    page,
+    baseURL,
+  }) => {
+    const svg = await openMatchingTargetsExample(page, baseURL!);
+    const matches = svg.locator("[data-matching-links]");
+    const hitAreas = matches.locator(':scope > rect[pointer-events="all"]');
+    const peerOutline = matches.nth(1).locator(".matching-set-outline");
+    await expect(peerOutline).toHaveCSS("stroke-opacity", "0");
+    await hitAreas.first().tap(matchingHitAreaPoint);
+    await expect(matches.first()).toHaveAttribute("data-matching-active", "");
+    await expect(peerOutline).toHaveCSS("stroke-opacity", "1");
+    await hitAreas.nth(1).tap(matchingHitAreaPoint);
+    await expect(svg.locator("[data-matching-active]")).toHaveCount(0);
+    await expect(peerOutline).toHaveCSS("stroke-opacity", "0");
+    await hitAreas.first().tap(matchingHitAreaPoint);
+    await page.getByRole("tab", { name: "Visual", exact: true }).tap();
+    await expect(peerOutline).toHaveCSS("stroke-opacity", "0");
+  });
 });
 
 test("visual tab presents the stored roll with the selected presenter", async ({
