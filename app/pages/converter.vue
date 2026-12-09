@@ -18,10 +18,14 @@ import type {
 import type {
   AccordionItem,
   BreadcrumbItem,
+  DropdownMenuItem,
   FormError,
   FormErrorEvent,
 } from "@nuxt/ui";
-import { legacyExample } from "~/data/converter-example";
+import {
+  legacyExample,
+  matchingTargetsExample,
+} from "~/data/converter-example";
 import { useAssetUrl } from "~/composables/useAssetUrl.ts";
 
 definePageMeta({ toolArtwork: true });
@@ -319,9 +323,16 @@ function setInput(input: string, filename = "") {
   state.inputEncoding = "auto";
 }
 
-function loadExample() {
-  setInput(JSON.stringify(legacyExample, null, 2));
-}
+const exampleItems = [
+  {
+    label: "Legacy roll (v5)",
+    onSelect: () => setInput(JSON.stringify(legacyExample, null, 2)),
+  },
+  {
+    label: "Matching targets (v6)",
+    onSelect: () => setInput(JSON.stringify(matchingTargetsExample, null, 2)),
+  },
+] satisfies DropdownMenuItem[];
 
 async function uploadFile(event: Event) {
   const element = event.target as HTMLInputElement;
@@ -605,15 +616,21 @@ const help: AccordionItem[] = [
                         @click="fileInput?.click()"
                       />
 
-                      <UButton
-                        type="button"
-                        label="Load example"
-                        icon="i-lucide-flask-conical"
-                        color="neutral"
-                        variant="outline"
-                        :disabled="readingFile"
-                        @click="loadExample"
-                      />
+                      <UDropdownMenu
+                        :items="exampleItems"
+                        :modal="false"
+                        :content="{ align: 'end' }"
+                      >
+                        <UButton
+                          type="button"
+                          label="Load example"
+                          icon="i-lucide-flask-conical"
+                          trailing-icon="i-lucide-chevron-down"
+                          color="neutral"
+                          variant="outline"
+                          :disabled="readingFile"
+                        />
+                      </UDropdownMenu>
                     </div>
                   </div>
                 </template>
@@ -799,6 +816,10 @@ const help: AccordionItem[] = [
                 for individual rolls and omits statistics, which are
                 recalculated when imported by v6. Available output formats are
                 restricted automatically for histories.
+              </p>
+              <p>
+                Both v6 formats preserve matching-set membership on dice and
+                group members.
               </p>
               <p>
                 Strict conversion rejects ambiguous or inconsistent data.

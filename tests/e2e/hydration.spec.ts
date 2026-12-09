@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { loadLegacyExample } from "./helpers/converter";
 
 for (const tool of [
   {
@@ -47,7 +48,7 @@ for (const tool of [
     await expect(action).toBeEnabled();
     if (tool.route === "/converter") {
       await expect(page.locator('input[type="file"]')).toBeEnabled();
-      await page.getByRole("button", { name: "Load example" }).click();
+      await loadLegacyExample(page);
       await submit.click();
       await expect(
         page.getByRole("textbox", { name: "Converted data" }),
