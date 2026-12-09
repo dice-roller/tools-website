@@ -7,12 +7,14 @@ import {
 } from "../../app/data/playground-examples.ts";
 
 const examples = new Map(
-  gameExamples.flatMap((group) =>
+  [...gameExamples, ...notationExamples].flatMap((group) =>
     group.examples.map((example) => [example.label, example] as const),
   ),
 );
 
 const cases = [
+  { label: "Matching triples", faces: [4, 5, 4, 6, 4, 5], total: 3 },
+  { label: "Matching triples", faces: [4, 4, 5, 5, 6, 6], total: 0 },
   {
     label: "Skill check with a two-success threshold",
     faces: [1, 6],
