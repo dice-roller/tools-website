@@ -27,23 +27,31 @@ export const legacyExample: LegacyRollData = {
   averageTotal: 7,
 };
 
-// A fixed Hunter roll with one matching pair, scored and exported by the roller.
-function createMatchingTargetsExample() {
-  const faces = [2, 7, 10, 10];
-  return new Roll("4d10>=6=10:2#2", {
+// Produce real exports with fixed dice so matching examples are reproducible.
+function createMatchingExample(notation: string, values: readonly number[]) {
+  const faces = values[Symbol.iterator]();
+  return new Roll(notation, {
     drawDie: {
       drawMode: "sync",
       callback: () => {
-        const face = faces.shift();
-        if (face === undefined) {
+        const face = faces.next();
+        if (face.done) {
           throw new Error(
-            "Unexpected extra die draw in the matching targets example.",
+            `Unexpected extra die draw in the ${notation} example.`,
           );
         }
-        return face;
+        return face.value;
       },
     },
   }).export();
 }
 
-export const matchingTargetsExample = createMatchingTargetsExample();
+export const matchingTargetsExample = createMatchingExample(
+  "4d10>=6=10:2#2",
+  [2, 7, 10, 10],
+);
+
+export const matchingCriticalsExample = createMatchingExample(
+  "6d10>=6=10:2#2cs#2cf#2",
+  [2, 7, 10, 1, 10, 1],
+);

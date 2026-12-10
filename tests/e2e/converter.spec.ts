@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { Roll } from "@dice-roller/rpg-dice-roller";
 import {
   legacyExample,
+  matchingCriticalsExample,
   matchingTargetsExample,
 } from "../../app/data/converter-example";
 import { loadLegacyExample } from "./helpers/converter";
@@ -139,6 +140,54 @@ test("preserves matching sets when converting the v6 example to concise and back
       Buffer.from(await output.inputValue(), "base64").toString("utf8"),
     ),
   ).toEqual(matchingTargetsExample);
+});
+
+test("converts the v6 matching criticals example to concise and back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/converter");
+  const input = page.getByRole("textbox", { name: "Data to convert" });
+  const output = page.getByRole("textbox", { name: "Converted data" });
+  const submit = page.getByRole("button", { name: "Convert data" });
+  const examples = page.getByRole("button", { name: "Load example" });
+  await examples.press("Enter");
+  await page
+    .getByRole("menuitem", { name: "Matching criticals (v6)" })
+    .press("Enter");
+  await expect(input).toHaveValue(
+    JSON.stringify(matchingCriticalsExample, null, 2),
+  );
+  await expect(page.getByText("Detected: Schema 1 (v6)")).toBeVisible();
+
+  await selectOption(page, "Output format", "Concise");
+  await submit.click();
+  await expect(output).toBeVisible();
+  const concise = JSON.parse(await output.inputValue());
+  expect(concise.rolls[0][2]).toMatchObject({
+    calculationValue: 2,
+    flags: ["target-success", "critical-success"],
+    matchingSets: [
+      { modifierIndex: 0, ruleIndex: 1, setIndex: 0, value: 10 },
+      { modifierIndex: 1, setIndex: 0, value: 10 },
+    ],
+  });
+  expect(concise.rolls[0][3]).toMatchObject({
+    calculationValue: 0,
+    flags: ["critical-failure"],
+    matchingSets: [{ modifierIndex: 2, setIndex: 0, value: 1 }],
+  });
+
+  await input.fill(JSON.stringify(concise));
+  await selectOption(page, "Output format", "Full");
+  await selectOption(page, "Encoding", "Base64");
+  await submit.click();
+  await expect(output).toBeVisible();
+  expect(
+    JSON.parse(
+      Buffer.from(await output.inputValue(), "base64").toString("utf8"),
+    ),
+  ).toEqual(matchingCriticalsExample);
 });
 
 test("validates input and recovers from conversion errors", async ({

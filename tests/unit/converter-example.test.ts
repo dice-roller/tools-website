@@ -1,7 +1,10 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { convert } from "@dice-roller/convertor";
-import { matchingTargetsExample } from "../../app/data/converter-example.ts";
+import {
+  matchingCriticalsExample,
+  matchingTargetsExample,
+} from "../../app/data/converter-example.ts";
 
 test("the matching targets example has a scored pair and survives concise conversion", () => {
   assert.equal(matchingTargetsExample.total, 5);
@@ -18,4 +21,41 @@ test("the matching targets example has a scored pair and survives concise conver
 
   const concise = convert(matchingTargetsExample, 1, { format: "concise" });
   assert.deepEqual(convert(concise, 1), matchingTargetsExample);
+});
+
+test("the matching criticals example preserves scores and independent memberships", () => {
+  assert.equal(matchingCriticalsExample.total, 5);
+  const result = matchingCriticalsExample.result;
+  assert.equal(result.type, "pool");
+  const targetPair = { modifierIndex: 0, ruleIndex: 1, setIndex: 0, value: 10 };
+  const criticalSuccessPair = { modifierIndex: 1, setIndex: 0, value: 10 };
+  const criticalFailurePair = { modifierIndex: 2, setIndex: 0, value: 1 };
+  const succeeded = {
+    value: 10,
+    calculationValue: 2,
+    flags: ["target-success", "critical-success"],
+    matchingSets: [targetPair, criticalSuccessPair],
+  };
+  const failed = {
+    value: 1,
+    calculationValue: 0,
+    flags: ["critical-failure"],
+    matchingSets: [criticalFailurePair],
+  };
+
+  const concise = convert(matchingCriticalsExample, 1, { format: "concise" });
+  assert.deepEqual(concise, {
+    notation: matchingCriticalsExample.notation,
+    rolls: [
+      [
+        { value: 2, calculationValue: 0 },
+        { value: 7, calculationValue: 1, flags: ["target-success"] },
+        succeeded,
+        failed,
+        succeeded,
+        failed,
+      ],
+    ],
+  });
+  assert.deepEqual(convert(concise, 1), matchingCriticalsExample);
 });

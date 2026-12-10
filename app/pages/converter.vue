@@ -24,6 +24,7 @@ import type {
 } from "@nuxt/ui";
 import {
   legacyExample,
+  matchingCriticalsExample,
   matchingTargetsExample,
 } from "~/data/converter-example";
 import { useAssetUrl } from "~/composables/useAssetUrl.ts";
@@ -331,6 +332,10 @@ const exampleItems = [
   {
     label: "Matching targets (v6)",
     onSelect: () => setInput(JSON.stringify(matchingTargetsExample, null, 2)),
+  },
+  {
+    label: "Matching criticals (v6)",
+    onSelect: () => setInput(JSON.stringify(matchingCriticalsExample, null, 2)),
   },
 ] satisfies DropdownMenuItem[];
 
