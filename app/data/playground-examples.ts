@@ -45,6 +45,24 @@ export const notationExamples: PlaygroundExampleGroup[] = [
         description:
           "Each complete group of three identical 4s, 5s, or 6s counts as three successes.",
       },
+      {
+        label: "Matching critical successes",
+        notation: "6d10cs#2",
+        description:
+          "Mark each complete pair of 10s as critical successes. The dice still contribute their rolled values.",
+      },
+      {
+        label: "Matching critical failures",
+        notation: "6d10cf#2",
+        description:
+          "Mark each complete pair of 1s as critical failures. The dice still contribute their rolled values.",
+      },
+      {
+        label: "Overlapping target and critical sets",
+        notation: "7d{10}=10:2#3cs#2cf#4",
+        description:
+          "Score two successes per die in each triple of 10s. Critical success pairs and critical failure groups of four can share those dice. Hover or focus a die in the SVG view to highlight all of its sets.",
+      },
       { label: "Mapped dice", notation: "2d6map($$value+d8)" },
       {
         label: "Conditional map",

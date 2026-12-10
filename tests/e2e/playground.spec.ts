@@ -869,7 +869,7 @@ test("examples load notation and wait for Roll dice", async ({ page }) => {
   const items = dialog.getByTestId("playground-example").filter({
     hasNot: page.getByTestId("example-data-info"),
   });
-  await expect(items).toHaveCount(22);
+  await expect(items).toHaveCount(25);
   await expect(dialog.getByTestId("example-data-info")).toHaveCount(3);
 });
 
@@ -1523,6 +1523,74 @@ test("SVG highlights matching targets on hover and keyboard focus after restorin
   await page.keyboard.press("Tab");
   await expect(matches.first()).toBeFocused();
   await expect(peerOutline).toHaveCSS("stroke-opacity", "1");
+  if (browserName === "chromium") {
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(violations).toEqual([]);
+  }
+});
+
+test("the overlapping criticals example highlights all of a die's sets in SVG", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("/playground");
+  await selectMenuOption(
+    page,
+    page.getByLabel("Presenter", { exact: true }),
+    "SVG",
+  );
+  await page
+    .getByRole("button", { name: "Examples", exact: true })
+    .press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Roll examples" });
+  await dialog
+    .getByRole("button", { name: /^Overlapping target and critical sets/ })
+    .press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("7d{10}=10:2#3cs#2cf#4");
+  await expect(
+    page.getByRole("button", { name: "Roll dice", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  const svg = page.getByRole("region", { name: "Visual roll result" });
+  const matches = svg.locator("[data-matching-links]");
+  await expect(matches).toHaveCount(6);
+  await expect(matches.nth(2)).toHaveAttribute(
+    "data-matching-sets",
+    "0:0 1:1 2:0",
+  );
+  await expect(matches.nth(2).locator(":scope > title")).toContainText(
+    "matching set A; matching set D; matching set F",
+  );
+
+  const expectHighlighted = async (indexes: readonly number[]) => {
+    for (const [index, die] of (await matches.all()).entries()) {
+      await expect(die.locator(":scope > .matching-set-outline")).toHaveCSS(
+        "stroke-opacity",
+        indexes.includes(index) ? "1" : "0",
+      );
+    }
+  };
+  await matches
+    .nth(2)
+    .locator(':scope > rect[pointer-events="all"]')
+    .hover(matchingHitAreaPoint);
+  await expectHighlighted([0, 1, 2, 3]);
+  const tab = page.getByRole("tab", { name: "Visual", exact: true });
+  await tab.hover();
+  await expectHighlighted([]);
+  await svg.focus();
+  for (let index = 0; index < 4; index++) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(matches.nth(3)).toBeFocused();
+  await expectHighlighted([0, 1, 2, 3, 4, 5]);
+
   if (browserName === "chromium") {
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
