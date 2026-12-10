@@ -1056,6 +1056,7 @@ test("examples browser supports searching, keyboard tabs and focus", async ({
     "Storypath Ultra",
     "Storytelling System",
     "Traveller (Mongoose 2e)",
+    "Tunnels & Trolls (Classic)",
     "Twilight Sword",
     "Warhammer 40,000",
     "World of Darkness (5th Edition)",
