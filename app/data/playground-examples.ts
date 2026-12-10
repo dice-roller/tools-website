@@ -322,6 +322,24 @@ export const gameExamples: PlaygroundExampleGroup[] = [
     ],
   },
   {
+    label: "Tunnels & Trolls (Classic)",
+    aliases: ["Tunnels and Trolls", "T&T", "DARO", "TARO"],
+    examples: [
+      {
+        label: "Doubles Add and Roll Over (DARO)",
+        notation: "2d6!m",
+        description:
+          "Roll two d6s and add their values. Whenever both dice match, roll another pair and add its values, repeating until the pair differs. This is the dice mechanic used in saving rolls.",
+      },
+      {
+        label: "Triples Add and Roll Over (TARO)",
+        notation: "3d6!m",
+        description:
+          "Roll three d6s and add their values. Whenever all three dice match, roll another three and add their values, repeating until not all three match. This is used for attribute generation in later editions.",
+      },
+    ],
+  },
+  {
     label: "Twilight Sword",
     examples: [
       {

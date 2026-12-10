@@ -115,6 +115,36 @@ const cases = [
     total: 0,
     criticalFlags: ["critical-failure"],
   },
+  {
+    label: "Doubles Add and Roll Over (DARO)",
+    faces: [2, 3],
+    total: 5,
+  },
+  {
+    label: "Doubles Add and Roll Over (DARO)",
+    faces: [4, 4, 2, 3],
+    total: 13,
+  },
+  {
+    label: "Doubles Add and Roll Over (DARO)",
+    faces: [1, 1, 6, 6, 2, 3],
+    total: 19,
+  },
+  {
+    label: "Triples Add and Roll Over (TARO)",
+    faces: [2, 2, 3],
+    total: 7,
+  },
+  {
+    label: "Triples Add and Roll Over (TARO)",
+    faces: [4, 4, 4, 2, 3, 2],
+    total: 19,
+  },
+  {
+    label: "Triples Add and Roll Over (TARO)",
+    faces: [1, 1, 1, 6, 6, 6, 2, 3, 4],
+    total: 30,
+  },
   { label: "Neutron laser minimum damage", faces: [2], total: 3 },
   { label: "Neutron laser minimum damage", faces: [5], total: 5 },
 ];
