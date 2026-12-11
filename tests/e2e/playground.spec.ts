@@ -869,7 +869,7 @@ test("examples load notation and wait for Roll dice", async ({ page }) => {
   const items = dialog.getByTestId("playground-example").filter({
     hasNot: page.getByTestId("example-data-info"),
   });
-  await expect(items).toHaveCount(25);
+  await expect(items).toHaveCount(26);
   await expect(dialog.getByTestId("example-data-info")).toHaveCount(3);
 });
 

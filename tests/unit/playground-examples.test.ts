@@ -16,6 +16,16 @@ const cases = [
   { label: "Matching triples", faces: [4, 5, 4, 6, 4, 5], total: 3 },
   { label: "Matching triples", faces: [4, 4, 5, 5, 6, 6], total: 0 },
   {
+    label: "Variable-sized matching sets",
+    faces: [4, 5, 4, 6, 5, 5],
+    total: 5,
+  },
+  {
+    label: "Variable-sized matching sets",
+    faces: [1, 1, 2, 4, 5, 6],
+    total: 0,
+  },
+  {
     label: "Skill check with a two-success threshold",
     faces: [1, 6],
     total: 4,

@@ -46,6 +46,12 @@ export const notationExamples: PlaygroundExampleGroup[] = [
           "Each complete group of three identical 4s, 5s, or 6s counts as three successes.",
       },
       {
+        label: "Variable-sized matching sets",
+        notation: "6d6>=4#",
+        description:
+          "For each of 4, 5, and 6 that appears at least twice, every die with that face counts as one success.",
+      },
+      {
         label: "Matching critical successes",
         notation: "6d10cs#2",
         description:
