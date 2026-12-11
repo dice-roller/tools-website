@@ -226,7 +226,7 @@ for (const mode of ["light", "dark"] as const) {
       const exampleButton = page.getByRole("button", { name: "Load example" });
       await exampleButton.press("Enter");
       await expect(
-        page.getByRole("menuitem", { name: "Matching targets (v6)" }),
+        page.getByRole("menuitem", { name: "Matching explosions (v6)" }),
       ).toBeVisible();
       await audit(page);
       await page.keyboard.press("Escape");
@@ -523,6 +523,14 @@ for (const mode of ["light", "dark"] as const) {
     await expect(examplesDialog).toBeVisible();
     await audit(page);
     await examplesDialog.getByRole("tab", { name: "Game systems" }).click();
+    await examplesDialog
+      .getByRole("searchbox", { name: "Search games or rolls" })
+      .fill("A New Age");
+    await expect(
+      examplesDialog.getByRole("button", {
+        name: /^Automatic exploding multiples/,
+      }),
+    ).toBeVisible();
     await audit(page);
     await page.keyboard.press("Escape");
     await expect(examplesDialog).toBeHidden();

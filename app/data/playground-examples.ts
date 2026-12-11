@@ -328,6 +328,18 @@ export const gameExamples: PlaygroundExampleGroup[] = [
     ],
   },
   {
+    label: "Tunnels & Trolls (A New Age)",
+    aliases: ["Tunnels and Trolls", "T&T", "Exploding multiples"],
+    examples: [
+      {
+        label: "Automatic exploding multiples",
+        notation: "6d6!>=4#>=4",
+        description:
+          "Count each 4, 5, or 6 as a success. If two or more dice in the same pool show the same qualifying face, roll one extra die for each of them. Roll the extra dice together as a new pool and repeat. This example covers automatic explosions and success counting. Optional continuation, exceptional successes, and cumulative dramatic setbacks are separate rules.",
+      },
+    ],
+  },
+  {
     label: "Tunnels & Trolls (Classic)",
     aliases: ["Tunnels and Trolls", "T&T", "DARO", "TARO"],
     examples: [

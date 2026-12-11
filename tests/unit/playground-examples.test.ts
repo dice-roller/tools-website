@@ -112,6 +112,16 @@ const cases = [
   { label: "Boon check with Effect", faces: [2, 4, 5], total: 3 },
   { label: "Boon check with Effect", faces: [1, 2, 3], total: -1 },
   {
+    label: "Automatic exploding multiples",
+    faces: [6, 4, 6, 3, 4, 2, 5, 1, 3, 5, 2, 4],
+    total: 7,
+  },
+  {
+    label: "Automatic exploding multiples",
+    faces: [3, 3, 3, 4, 5, 6],
+    total: 3,
+  },
+  {
     label: "Ability check (score 7)",
     faces: [1],
     total: 1,

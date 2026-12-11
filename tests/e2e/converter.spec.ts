@@ -4,6 +4,7 @@ import { Roll } from "@dice-roller/rpg-dice-roller";
 import {
   legacyExample,
   matchingCriticalsExample,
+  matchingExplosionsExample,
   matchingTargetsExample,
 } from "../../app/data/converter-example";
 import { loadLegacyExample } from "./helpers/converter";
@@ -99,6 +100,7 @@ test("preserves matching sets when converting the v6 example to concise and back
   const input = page.getByRole("textbox", { name: "Data to convert" });
   const output = page.getByRole("textbox", { name: "Converted data" });
   const submit = page.getByRole("button", { name: "Convert data" });
+  await expect(examples).toBeEnabled();
   await examples.press("Enter");
   await page
     .getByRole("menuitem", { name: "Matching targets (v6)" })
@@ -151,6 +153,7 @@ test("converts the v6 matching criticals example to concise and back", async ({
   const output = page.getByRole("textbox", { name: "Converted data" });
   const submit = page.getByRole("button", { name: "Convert data" });
   const examples = page.getByRole("button", { name: "Load example" });
+  await expect(examples).toBeEnabled();
   await examples.press("Enter");
   await page
     .getByRole("menuitem", { name: "Matching criticals (v6)" })
@@ -188,6 +191,53 @@ test("converts the v6 matching criticals example to concise and back", async ({
       Buffer.from(await output.inputValue(), "base64").toString("utf8"),
     ),
   ).toEqual(matchingCriticalsExample);
+});
+
+test("converts the matching explosions example to concise and back", async ({
+  page,
+}) => {
+  await page.goto("/converter");
+  const input = page.getByRole("textbox", { name: "Data to convert" });
+  const output = page.getByRole("textbox", { name: "Converted data" });
+  const submit = page.getByRole("button", { name: "Convert data" });
+  const examples = page.getByRole("button", { name: "Load example" });
+  await expect(examples).toBeEnabled();
+  await examples.press("Enter");
+  await page
+    .getByRole("menuitem", { name: "Matching explosions (v6)" })
+    .press("Enter");
+  await expect(input).toHaveValue(
+    JSON.stringify(matchingExplosionsExample, null, 2),
+  );
+  await expect(page.getByText("Detected: Schema 1 (v6)")).toBeVisible();
+
+  await selectOption(page, "Output format", "Concise");
+  await submit.click();
+  await expect(output).toBeVisible();
+  const concise = await output.inputValue();
+  expect(JSON.parse(concise)).toMatchObject({
+    notation: "2d6!!p#2",
+    rolls: [
+      [
+        {
+          value: 14,
+          matchingSets: [
+            { modifierIndex: 0, setIndex: 0, value: 6 },
+            { modifierIndex: 0, setIndex: 1, value: 6 },
+          ],
+        },
+        { value: 12 },
+      ],
+    ],
+  });
+
+  await input.fill(concise);
+  await selectOption(page, "Output format", "Full");
+  await submit.click();
+  await expect(output).toBeVisible();
+  expect(JSON.parse(await output.inputValue())).toEqual(
+    matchingExplosionsExample,
+  );
 });
 
 test("validates input and recovers from conversion errors", async ({

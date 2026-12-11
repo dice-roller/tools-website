@@ -55,3 +55,8 @@ export const matchingCriticalsExample = createMatchingExample(
   "6d10>=6=10:2#2cs#2cf#2",
   [2, 7, 10, 1, 10, 1],
 );
+
+export const matchingExplosionsExample = createMatchingExample(
+  "2d6!!p#2",
+  [6, 6, 6, 6, 4, 2],
+);
