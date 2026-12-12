@@ -36,6 +36,18 @@ export const notationExamples: PlaygroundExampleGroup[] = [
     examples: [
       { label: "Exploding dice", notation: "2d6!2" },
       { label: "Re-roll once", notation: "2d8ro=8" },
+      {
+        label: "Re-roll matching pairs",
+        notation: "6d6ro:2#2",
+        description:
+          "Replace each die in a complete pair of 1s with two dice, once. An unpaired 1 stays in the pool.",
+      },
+      {
+        label: "Re-roll matching sets",
+        notation: "6d6r2>=1#",
+        description:
+          "Re-roll every repeated face together. Only the new dice can match again for a second re-roll, so duplicates can remain.",
+      },
       { label: "Unique dice", notation: "5d6u" },
       { label: "Success counting", notation: "6d10>=8" },
       { label: "Weighted targets", notation: "6d10>=8=10:2" },

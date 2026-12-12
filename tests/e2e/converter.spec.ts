@@ -5,6 +5,7 @@ import {
   legacyExample,
   matchingCriticalsExample,
   matchingExplosionsExample,
+  matchingReRollsExample,
   matchingTargetsExample,
 } from "../../app/data/converter-example";
 import { loadLegacyExample } from "./helpers/converter";
@@ -193,52 +194,71 @@ test("converts the v6 matching criticals example to concise and back", async ({
   ).toEqual(matchingCriticalsExample);
 });
 
-test("converts the matching explosions example to concise and back", async ({
-  page,
-}) => {
-  await page.goto("/converter");
-  const input = page.getByRole("textbox", { name: "Data to convert" });
-  const output = page.getByRole("textbox", { name: "Converted data" });
-  const submit = page.getByRole("button", { name: "Convert data" });
-  const examples = page.getByRole("button", { name: "Load example" });
-  await expect(examples).toBeEnabled();
-  await examples.press("Enter");
-  await page
-    .getByRole("menuitem", { name: "Matching explosions (v6)" })
-    .press("Enter");
-  await expect(input).toHaveValue(
-    JSON.stringify(matchingExplosionsExample, null, 2),
-  );
-  await expect(page.getByText("Detected: Schema 1 (v6)")).toBeVisible();
-
-  await selectOption(page, "Output format", "Concise");
-  await submit.click();
-  await expect(output).toBeVisible();
-  const concise = await output.inputValue();
-  expect(JSON.parse(concise)).toMatchObject({
-    notation: "2d6!!p#2",
-    rolls: [
-      [
-        {
-          value: 14,
-          matchingSets: [
-            { modifierIndex: 0, setIndex: 0, value: 6 },
-            { modifierIndex: 0, setIndex: 1, value: 6 },
-          ],
-        },
-        { value: 12 },
+for (const { label, example, expected } of [
+  {
+    label: "Matching explosions (v6)",
+    example: matchingExplosionsExample,
+    expected: {
+      notation: "2d6!!p#2",
+      rolls: [
+        [
+          {
+            value: 14,
+            matchingSets: [
+              { modifierIndex: 0, setIndex: 0, value: 6 },
+              { modifierIndex: 0, setIndex: 1, value: 6 },
+            ],
+          },
+          { value: 12 },
+        ],
       ],
-    ],
-  });
+    },
+  },
+  {
+    label: "Matching re-rolls (v6)",
+    example: matchingReRollsExample,
+    expected: {
+      notation: "2d6r#2",
+      rolls: [
+        [3, 5].map((value) => ({
+          value,
+          initialValue: 1,
+          flags: ["re-roll"],
+          matchingSets: [0, 1].map((setIndex) => ({
+            modifierIndex: 0,
+            setIndex,
+            value: 1,
+          })),
+        })),
+      ],
+    },
+  },
+]) {
+  test(`converts ${label} to concise and back`, async ({ page }) => {
+    await page.goto("/converter");
+    const input = page.getByRole("textbox", { name: "Data to convert" });
+    const output = page.getByRole("textbox", { name: "Converted data" });
+    const submit = page.getByRole("button", { name: "Convert data" });
+    const examples = page.getByRole("button", { name: "Load example" });
+    await expect(examples).toBeEnabled();
+    await examples.press("Enter");
+    await page.getByRole("menuitem", { name: label }).press("Enter");
+    await expect(input).toHaveValue(JSON.stringify(example, null, 2));
+    await expect(page.getByText("Detected: Schema 1 (v6)")).toBeVisible();
 
-  await input.fill(concise);
-  await selectOption(page, "Output format", "Full");
-  await submit.click();
-  await expect(output).toBeVisible();
-  expect(JSON.parse(await output.inputValue())).toEqual(
-    matchingExplosionsExample,
-  );
-});
+    await selectOption(page, "Output format", "Concise");
+    await submit.click();
+    await expect(output).toBeVisible();
+    const concise = await output.inputValue();
+    expect(JSON.parse(concise)).toMatchObject(expected);
+
+    await input.fill(concise);
+    await selectOption(page, "Output format", "Full");
+    await submit.click();
+    await expect(output).toBeVisible();
+    expect(JSON.parse(await output.inputValue())).toEqual(example);
+  });
+}
 
 test("validates input and recovers from conversion errors", async ({
   page,

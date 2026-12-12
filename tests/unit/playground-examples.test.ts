@@ -13,6 +13,18 @@ const examples = new Map(
 );
 
 const cases = [
+  {
+    label: "Re-roll matching pairs",
+    faces: [1, 3, 1, 2, 1, 6, 4, 5, 2, 6],
+    total: 29,
+  },
+  { label: "Re-roll matching pairs", faces: [1, 2, 2, 3, 3, 4], total: 15 },
+  {
+    label: "Re-roll matching sets",
+    faces: [1, 2, 1, 3, 2, 4, 5, 6, 3, 5, 2, 4],
+    total: 22,
+  },
+  { label: "Re-roll matching sets", faces: [1, 2, 3, 4, 5, 6], total: 21 },
   { label: "Matching triples", faces: [4, 5, 4, 6, 4, 5], total: 3 },
   { label: "Matching triples", faces: [4, 4, 5, 5, 6, 6], total: 0 },
   {
