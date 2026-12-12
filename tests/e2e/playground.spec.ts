@@ -869,7 +869,7 @@ test("examples load notation and wait for Roll dice", async ({ page }) => {
   const items = dialog.getByTestId("playground-example").filter({
     hasNot: page.getByTestId("example-data-info"),
   });
-  await expect(items).toHaveCount(26);
+  await expect(items).toHaveCount(28);
   await expect(dialog.getByTestId("example-data-info")).toHaveCount(3);
 });
 
@@ -2665,4 +2665,58 @@ test("legacy share links retain invalid notation", async ({ page }) => {
   await notation.fill('2d1 "Fire damage"');
   await page.getByRole("button", { name: "Roll dice", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("load matching re-rolls and roll by keyboard", async ({ page }) => {
+  await page.goto("/playground");
+  const button = page.getByRole("button", { name: "Examples", exact: true });
+  await expect(button).toBeEnabled();
+  await button.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Roll examples" });
+  await expect(
+    dialog.getByText("Roll examples", { exact: true }),
+  ).toBeFocused();
+  await dialog
+    .getByRole("searchbox", { name: "Search notation examples" })
+    .fill("Re-roll matching");
+  await expect(
+    dialog.getByRole("button", { name: /^Re-roll matching pairs/ }),
+  ).toBeVisible();
+  await dialog
+    .getByRole("button", { name: /^Re-roll matching sets/ })
+    .press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Roll dice", exact: true }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("textbox", { name: "Notation", exact: true }),
+  ).toHaveValue("6d6r2>=1#");
+  await page.keyboard.press("Enter");
+  await page.getByRole("tab", { name: "Text", exact: true }).click();
+  await expect(
+    page.getByRole("tabpanel", { name: "Text" }).getByRole("status"),
+  ).toHaveText(/^6d6r2>=1#: .* = \d+$/);
+});
+
+test("shared replacement dice retain both matching sets on keyboard focus", async ({
+  page,
+  baseURL,
+}) => {
+  const faces = [1, 1, 1, 1, 3, 5].values();
+  const roll = new Roll("2d6r#2", {
+    drawDie: { drawMode: "sync", callback: () => faces.next().value! },
+  });
+  const svg = await openSharedSvgRoll(page, baseURL!, roll);
+  const dice = svg.locator('[data-matching-sets="0:0 0:1"]');
+  await expect(dice).toHaveCount(2);
+  await expect(dice.first().locator(":scope > title")).toContainText(
+    "matching set A; matching set B",
+  );
+  await svg.focus();
+  await page.keyboard.press("Tab");
+  await expect(dice.first()).toBeFocused();
+  await expect(dice.last().locator(":scope > .matching-set-outline")).toHaveCSS(
+    "stroke-opacity",
+    "1",
+  );
 });

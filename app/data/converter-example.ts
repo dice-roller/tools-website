@@ -60,3 +60,8 @@ export const matchingExplosionsExample = createMatchingExample(
   "2d6!!p#2",
   [6, 6, 6, 6, 4, 2],
 );
+
+export const matchingReRollsExample = createMatchingExample(
+  "2d6r#2",
+  [1, 1, 1, 1, 3, 5],
+);

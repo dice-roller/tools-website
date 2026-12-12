@@ -26,6 +26,7 @@ import {
   legacyExample,
   matchingCriticalsExample,
   matchingExplosionsExample,
+  matchingReRollsExample,
   matchingTargetsExample,
 } from "~/data/converter-example";
 import { useAssetUrl } from "~/composables/useAssetUrl.ts";
@@ -342,6 +343,10 @@ const exampleItems = [
     label: "Matching explosions (v6)",
     onSelect: () =>
       setInput(JSON.stringify(matchingExplosionsExample, null, 2)),
+  },
+  {
+    label: "Matching re-rolls (v6)",
+    onSelect: () => setInput(JSON.stringify(matchingReRollsExample, null, 2)),
   },
 ] satisfies DropdownMenuItem[];
 

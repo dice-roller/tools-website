@@ -4,6 +4,7 @@ import { convert } from "@dice-roller/convertor";
 import {
   matchingCriticalsExample,
   matchingExplosionsExample,
+  matchingReRollsExample,
   matchingTargetsExample,
 } from "../../app/data/converter-example.ts";
 
@@ -79,4 +80,25 @@ test("the matching criticals example preserves scores and independent membership
     ],
   });
   assert.deepEqual(convert(concise, 1), matchingCriticalsExample);
+});
+
+test("matching re-rolls retain both generations in concise data", () => {
+  const concise = convert(matchingReRollsExample, 1, { format: "concise" });
+  assert.equal(matchingReRollsExample.total, 8);
+  assert.deepEqual(concise, {
+    notation: "2d6r#2",
+    rolls: [
+      [3, 5].map((value) => ({
+        value,
+        initialValue: 1,
+        flags: ["re-roll"],
+        matchingSets: [0, 1].map((setIndex) => ({
+          modifierIndex: 0,
+          setIndex,
+          value: 1,
+        })),
+      })),
+    ],
+  });
+  assert.deepEqual(convert(concise, 1), matchingReRollsExample);
 });

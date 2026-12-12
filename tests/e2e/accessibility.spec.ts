@@ -228,6 +228,9 @@ for (const mode of ["light", "dark"] as const) {
       await expect(
         page.getByRole("menuitem", { name: "Matching explosions (v6)" }),
       ).toBeVisible();
+      await expect(
+        page.getByRole("menuitem", { name: "Matching re-rolls (v6)" }),
+      ).toBeVisible();
       await audit(page);
       await page.keyboard.press("Escape");
       await expect(exampleButton).toBeFocused();
@@ -495,9 +498,7 @@ test("shared GitHub and Discord links point to the official community", async ({
 });
 
 for (const mode of ["light", "dark"] as const) {
-  test(`playground preview reflows and is accessible in ${mode} mode`, async ({
-    page,
-  }) => {
+  async function openPlayground(page: Page) {
     await page.emulateMedia({ colorScheme: mode });
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/playground");
@@ -508,6 +509,12 @@ for (const mode of ["light", "dark"] as const) {
     await expect(
       page.getByRole("button", { name: "Roll dice", exact: true }),
     ).toBeEnabled();
+  }
+
+  test(`playground examples reflow and are accessible in ${mode} mode`, async ({
+    page,
+  }) => {
+    await openPlayground(page);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
@@ -522,6 +529,13 @@ for (const mode of ["light", "dark"] as const) {
     });
     await expect(examplesDialog).toBeVisible();
     await audit(page);
+    await examplesDialog
+      .getByRole("searchbox", { name: "Search notation examples" })
+      .fill("Re-roll matching");
+    await expect(
+      examplesDialog.getByRole("button", { name: /^Re-roll matching sets/ }),
+    ).toBeVisible();
+    await audit(page);
     await examplesDialog.getByRole("tab", { name: "Game systems" }).click();
     await examplesDialog
       .getByRole("searchbox", { name: "Search games or rolls" })
@@ -535,6 +549,12 @@ for (const mode of ["light", "dark"] as const) {
     await page.keyboard.press("Escape");
     await expect(examplesDialog).toBeHidden();
     await expect(examples).toBeFocused();
+  });
+
+  test(`playground preview reflows and is accessible in ${mode} mode`, async ({
+    page,
+  }) => {
+    await openPlayground(page);
     const configuration = page.getByRole("button", {
       name: "Configuration",
       exact: true,
