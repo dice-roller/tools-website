@@ -877,11 +877,14 @@ test("the Tunnels & Trolls example loads and rolls automatic exploding multiples
   page,
 }) => {
   await page.goto("/playground");
+  const examples = page.getByRole("button", { name: "Examples", exact: true });
   const dialog = page.getByRole("dialog", { name: "Roll examples" });
   const roll = page.getByRole("button", { name: "Roll dice", exact: true });
-  await page
-    .getByRole("button", { name: "Examples", exact: true })
-    .press("Enter");
+  await expect(examples).toBeEnabled();
+  await examples.press("Enter");
+  await expect(
+    dialog.getByText("Roll examples", { exact: true }),
+  ).toBeFocused();
   await dialog
     .getByRole("tab", { name: "Notation", exact: true })
     .press("ArrowRight");
